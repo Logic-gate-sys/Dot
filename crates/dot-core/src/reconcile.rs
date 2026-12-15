@@ -526,8 +526,7 @@ mod tests {
 
         let plan = reconcile(&old, &new).unwrap();
         assert!(plan.matches().iter().any(|matched| {
-            matched.kind() == super::MatchedNodeKind::Component
-                && matched.old_path() == &path(&[0])
+            matched.kind() == super::MatchedNodeKind::Component && matched.old_path() == &path(&[0])
                 && matched.new_path() == &path(&[0])
         }));
         assert!(plan.operations().contains(&Op::UpdateText {
@@ -591,8 +590,10 @@ mod tests {
     fn function_items_provide_distinct_component_definition_types() {
         let old = Node::element(
             "Root",
-            [Node::function_component(profile_function, [Node::text("Profile")])
-                .with_key("screen")],
+            [
+                Node::function_component(profile_function, [Node::text("Profile")])
+                    .with_key("screen"),
+            ],
         );
         let same = Node::element(
             "Root",
@@ -601,18 +602,22 @@ mod tests {
         );
         let changed = Node::element(
             "Root",
-            [Node::function_component(settings_function, [Node::text("Settings")])
-                .with_key("screen")],
+            [
+                Node::function_component(settings_function, [Node::text("Settings")])
+                    .with_key("screen"),
+            ],
         );
 
         assert!(reconcile(&old, &same).unwrap().is_empty());
-        assert!(reconcile(&old, &changed)
-            .unwrap()
-            .operations()
-            .contains(&Op::Replace {
-                old_path: path(&[0]),
-                new_path: path(&[0]),
-            }));
+        assert!(
+            reconcile(&old, &changed)
+                .unwrap()
+                .operations()
+                .contains(&Op::Replace {
+                    old_path: path(&[0]),
+                    new_path: path(&[0]),
+                })
+        );
     }
 
     #[test]
