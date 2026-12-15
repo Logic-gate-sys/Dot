@@ -24,6 +24,7 @@ The current prototype provides:
 - `PressEvent::stop_propagation` to stop ancestor handlers.
 - `TestApp::mount` for static trees and `mount_with` for rebuildable UI.
 - `TestApp::refresh` to rebuild after state changes made outside an interaction.
+- `TestApp::refresh_with_plan` to transactionally rebuild and inspect a reconciliation plan; invalid duplicate-key snapshots leave the previous tree mounted.
 - `TestApp::tap`, `refresh`, text/existence/kind/child-count assertions, and sibling-key uniqueness assertions.
 
 Stable keys participate in deterministic snapshot matching, but they do not preserve component state yet: there is no component-instance store or mount/update/unmount lifecycle. The harness does not render screenshots or launch native applications.
