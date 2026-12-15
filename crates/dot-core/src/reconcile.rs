@@ -328,29 +328,46 @@ mod tests {
     #[test]
     fn keyed_insert_and_shift_are_reported_against_snapshots() {
         let old = Node::element("Column", [Node::element("Row", []).with_key("a")]);
-        let new = Node::element("Column", [
-            Node::element("Row", []).with_key("new"),
-            Node::element("Row", []).with_key("a"),
-        ]);
+        let new = Node::element(
+            "Column",
+            [
+                Node::element("Row", []).with_key("new"),
+                Node::element("Row", []).with_key("a"),
+            ],
+        );
         let plan = reconcile(&old, &new).unwrap();
-        assert_eq!(plan.operations(), &[
-            Op::Insert { new_path: path(&[0]) },
-            Op::Move { old_path: path(&[0]), new_path: path(&[1]) },
-        ]);
+        assert_eq!(
+            plan.operations(),
+            &[
+                Op::Insert {
+                    new_path: path(&[0]),
+                },
+                Op::Move {
+                    old_path: path(&[0]),
+                    new_path: path(&[1]),
+                },
+            ]
+        );
     }
 
     #[test]
     fn keyed_removal_and_reorder_are_reported() {
-        let old = Node::element("Column", [
-            Node::element("Row", []).with_key("a"),
-            Node::element("Row", []).with_key("b"),
-        ]);
+        let old = Node::element(
+            "Column",
+            [
+                Node::element("Row", []).with_key("a"),
+                Node::element("Row", []).with_key("b"),
+            ],
+        );
         let new = Node::element("Column", [Node::element("Row", []).with_key("b")]);
         let plan = ReconcilePlan::between(&old, &new).unwrap();
         assert!(plan.operations().contains(&Op::Move {
-            old_path: path(&[1]), new_path: path(&[0]),
+            old_path: path(&[1]),
+            new_path: path(&[0]),
         }));
-        assert!(plan.operations().contains(&Op::Remove { old_path: path(&[0]) }));
+        assert!(plan.operations().contains(&Op::Remove {
+            old_path: path(&[0]),
+        }));
     }
 
     #[test]
@@ -359,7 +376,8 @@ mod tests {
         let new = Node::element("Column", [Node::element("Card", []).with_key("item")]);
         let plan = reconcile(&old, &new).unwrap();
         assert!(plan.operations().contains(&Op::Replace {
-            old_path: path(&[0]), new_path: path(&[0]),
+            old_path: path(&[0]),
+            new_path: path(&[0]),
         }));
     }
 
@@ -369,18 +387,35 @@ mod tests {
         let new = Node::element("Text", [Node::text("after")]);
         let plan = reconcile(&old, &new).unwrap();
         assert!(plan.operations().contains(&Op::UpdateText {
-            old_path: path(&[0]), new_path: path(&[0]),
+            old_path: path(&[0]),
+            new_path: path(&[0]),
         }));
     }
 
     #[test]
     fn unkeyed_nodes_match_by_unkeyed_ordinal_position() {
-        let old = Node::element("Column", [Node::element("Button", []), Node::element("Label", [])]);
-        let new = Node::element("Column", [Node::element("Label", []), Node::element("Button", [])]);
+        let old = Node::element(
+            "Column",
+            [Node::element("Button", []), Node::element("Label", [])],
+        );
+        let new = Node::element(
+            "Column",
+            [Node::element("Label", []), Node::element("Button", [])],
+        );
         let plan = reconcile(&old, &new).unwrap();
-        assert_eq!(plan.operations().iter()
-            .filter(|operation| matches!(operation, Op::Replace { .. })).count(), 2);
-        assert!(!plan.operations().iter().any(|operation| matches!(operation, Op::Move { .. })));
+        assert_eq!(
+            plan.operations()
+                .iter()
+                .filter(|operation| matches!(operation, Op::Replace { .. }))
+                .count(),
+            2
+        );
+        assert!(
+            !plan
+                .operations()
+                .iter()
+                .any(|operation| matches!(operation, Op::Move { .. }))
+        );
     }
 
     #[test]
@@ -397,7 +432,8 @@ mod tests {
         let new = Node::element("Button", []).with_test_id("after");
         let plan = reconcile(&old, &new).unwrap();
         assert!(plan.operations().contains(&Op::UpdateElement {
-            old_path: path(&[]), new_path: path(&[]),
+            old_path: path(&[]),
+            new_path: path(&[]),
         }));
     }
 
@@ -407,7 +443,8 @@ mod tests {
         let new = Node::element("Button", []).on_press(|_| {});
         let plan = reconcile(&old, &new).unwrap();
         assert!(plan.operations().contains(&Op::UpdateElement {
-            old_path: path(&[]), new_path: path(&[]),
+            old_path: path(&[]),
+            new_path: path(&[]),
         }));
     }
 
@@ -421,12 +458,16 @@ mod tests {
 
     #[test]
     fn duplicate_keys_in_old_tree_are_reported_with_nested_parent_path() {
-        let old = Node::element("Column", [
-            Node::element("Group", [
-                Node::element("Row", []).with_key("same"),
-                Node::element("Row", []).with_key("same"),
-            ]),
-        ]);
+        let old = Node::element(
+            "Column",
+            [Node::element(
+                "Group",
+                [
+                    Node::element("Row", []).with_key("same"),
+                    Node::element("Row", []).with_key("same"),
+                ],
+            )],
+        );
         let new = Node::element("Column", []);
         let error = reconcile(&old, &new).unwrap_err();
         assert_eq!(error.side(), TreeSide::Old);
@@ -435,26 +476,41 @@ mod tests {
 
     #[test]
     fn matching_key_does_not_transfer_identity_across_parents() {
-        let old = Node::element("Root", [
-            Node::element("Group", [Node::element("Row", []).with_key("item")]).with_key("left"),
-            Node::element("Group", []).with_key("right"),
-        ]);
-        let new = Node::element("Root", [
-            Node::element("Group", []).with_key("left"),
-            Node::element("Group", [Node::element("Row", []).with_key("item")]).with_key("right"),
-        ]);
+        let old = Node::element(
+            "Root",
+            [
+                Node::element("Group", [Node::element("Row", []).with_key("item")])
+                    .with_key("left"),
+                Node::element("Group", []).with_key("right"),
+            ],
+        );
+        let new = Node::element(
+            "Root",
+            [
+                Node::element("Group", []).with_key("left"),
+                Node::element("Group", [Node::element("Row", []).with_key("item")])
+                    .with_key("right"),
+            ],
+        );
         let plan = reconcile(&old, &new).unwrap();
-        assert!(plan.operations().contains(&Op::Remove { old_path: path(&[0, 0]) }));
-        assert!(plan.operations().contains(&Op::Insert { new_path: path(&[1, 0]) }));
+        assert!(plan.operations().contains(&Op::Remove {
+            old_path: path(&[0, 0]),
+        }));
+        assert!(plan.operations().contains(&Op::Insert {
+            new_path: path(&[1, 0]),
+        }));
     }
 
     #[test]
     fn duplicate_keys_in_new_tree_return_structured_error() {
         let old = Node::element("Column", []);
-        let new = Node::element("Column", [
-            Node::element("Row", []).with_key("same"),
-            Node::element("Row", []).with_key("same"),
-        ]);
+        let new = Node::element(
+            "Column",
+            [
+                Node::element("Row", []).with_key("same"),
+                Node::element("Row", []).with_key("same"),
+            ],
+        );
         let error = reconcile(&old, &new).unwrap_err();
         assert_eq!(error.side(), TreeSide::New);
         assert_eq!(error.parent_path(), &path(&[]));
