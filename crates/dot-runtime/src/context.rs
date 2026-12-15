@@ -1,5 +1,8 @@
 //! Per-invocation state access with transactional writes.
 
+use std::any::Any;
+use std::collections::BTreeMap;
+
 use super::{ComponentInstanceId, StateError, StateSlotId};
 /// Runtime access to state slots for the component currently being rendered.
 ///
@@ -7,6 +10,7 @@ use super::{ComponentInstanceId, StateError, StateSlotId};
 /// after that render succeeds.
 pub(crate) type StateStore = BTreeMap<(ComponentInstanceId, StateSlotId), Box<dyn Any>>;
 
+/// State access scoped to one component render invocation.
 pub struct ComponentContext<'a> {
     instance_id: ComponentInstanceId,
     current: &'a StateStore,
