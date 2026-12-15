@@ -12,6 +12,38 @@ DOT is being built around a platform-independent runtime contract first. Core be
 - **dot:** planned public facade and prelude.
 - **dot-cli:** planned developer tooling. Cargo remains the package manager.
 
+## Modularity and package boundaries
+
+Modularity is a product requirement, not just an internal code-organization preference. DOT must remain easy to extend by contributors without requiring them to understand or modify the entire framework.
+
+### Dependency direction
+
+Use a one-way dependency graph:
+
+- **Core contracts** define platform-independent types and traits. They must not depend on renderers, platform SDKs, optional DOT packages, or application-level integrations.
+- **Runtime and renderer crates** depend on core contracts and implement execution or platform behavior behind explicit interfaces.
+- **Authoring crates** (macros, style tooling, diagnostics) translate developer-facing syntax into supported runtime contracts; they must not become hidden owners of runtime state.
+- **Optional packages** depend on the smallest stable public interfaces they need. Core must never depend back on an optional package.
+- **The facade crate** re-exports the recommended public surface; it should not become a dumping ground for implementation code.
+- **CLI and tooling** orchestrate Cargo and native toolchains rather than duplicating package management or embedding runtime implementation.
+
+Avoid dependency cycles. Prefer small traits and focused crates over a single crate with unrelated feature areas. Split a crate when it has a distinct responsibility, dependency set, release concern, or contributor ownership boundary—not merely to create more crates.
+
+### Optional capabilities
+
+Navigation, networking integrations, authentication, storage adapters, charts, AI/agent tooling, and other specialized capabilities should be independently addable Rust crates. The base application should not compile or pull in these capabilities unless the developer opts in. Use Cargo features for narrowly scoped compile-time variants within a package; use separate crates when a capability has its own API, dependency tree, or release lifecycle.
+
+### Contributor-facing module design
+
+Within each crate, keep public API, internal implementation, platform adapters, and tests clearly separated. Prefer focused modules with explicit ownership (for example, `event`, `state`, `tree`, `layout`, `accessibility`) over oversized catch-all files. Re-export intentionally from the crate root and keep implementation details private by default. Public types should have docs and examples; errors should identify the failing operation and suggest a correction where possible.
+
+New extension points must include:
+- a documented public contract and dependency direction;
+- unit and integration tests at the public boundary;
+- an example showing how a contributor or application uses it;
+- feature/dependency notes, including what remains optional;
+- a short design decision record when the choice affects multiple crates or constrains future implementations.
+
 ## Runtime model
 
 ### Node identity
