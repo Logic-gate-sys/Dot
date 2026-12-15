@@ -597,8 +597,10 @@ mod tests {
         );
         let same = Node::element(
             "Root",
-            [Node::function_component(profile_function, [Node::text("Profile")])
-                .with_key("screen")],
+            [
+                Node::function_component(profile_function, [Node::text("Profile")])
+                    .with_key("screen"),
+            ],
         );
         let changed = Node::element(
             "Root",
