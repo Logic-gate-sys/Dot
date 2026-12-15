@@ -1,12 +1,11 @@
 //! Demonstrates function and object component execution through one runtime.
 
 use dot_core::{ComponentDefinition, Node};
-use dot_runtime::{ComponentContext, ComponentRenderError, ComponentRuntime, ObjectComponent, StateSlotId};
+use dot_runtime::{
+    ComponentContext, ComponentRenderError, ComponentRuntime, ObjectComponent, StateSlotId,
+};
 
-fn greeting(
-    props: &String,
-    context: &mut ComponentContext<'_>,
-) -> Result<Node, String> {
+fn greeting(props: &String, context: &mut ComponentContext<'_>) -> Result<Node, String> {
     let renders = context
         .state_or_insert_with(StateSlotId::new(0), || 0_u32)
         .map_err(|error| error.to_string())?;
@@ -23,15 +22,15 @@ impl ComponentDefinition for StatusPanel {
 }
 
 impl ObjectComponent for StatusPanel {
-    fn render(
-        &self,
-        context: &mut ComponentContext<'_>,
-    ) -> Result<Node, ComponentRenderError> {
+    fn render(&self, context: &mut ComponentContext<'_>) -> Result<Node, ComponentRenderError> {
         let renders = context
             .state_or_insert_with(StateSlotId::new(0), || 0_u32)
             .map_err(|error| ComponentRenderError::new(error.to_string()))?;
         context.set_state(StateSlotId::new(0), renders + 1);
-        Ok(Node::text(format!("Status: {} (render {renders})", self.status)))
+        Ok(Node::text(format!(
+            "Status: {} (render {renders})",
+            self.status
+        )))
     }
 
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -48,8 +47,7 @@ fn main() {
             [
                 Node::function_component(greeting, [Node::text("placeholder")])
                     .with_key("greeting"),
-                Node::component::<StatusPanel>([Node::text("placeholder")])
-                    .with_key("status"),
+                Node::component::<StatusPanel>([Node::text("placeholder")]).with_key("status"),
             ],
         ))
         .expect("initial component tree should be valid");
@@ -81,8 +79,7 @@ fn main() {
         .render_object(status_id)
         .expect("object component should render");
 
-    runtime.object_mut::<StatusPanel>(status_id).unwrap().status =
-        String::from("ready");
+    runtime.object_mut::<StatusPanel>(status_id).unwrap().status = String::from("ready");
 
     let updated_status = runtime
         .render_object(status_id)
