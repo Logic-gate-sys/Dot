@@ -4,7 +4,7 @@
 
 DOT aims to make native application development approachable without hiding Rust or forcing a single application architecture. The project is built around a small composable core, declarative UI authoring, a Cargo-native library ecosystem, flexible styling, and testing from day one.
 
-> Status: experimental foundation. The current implementation is a platform-independent headless runtime prototype with focused core modules, reactive values, explicit user-component boundaries, press handlers, component-aware keyed reconciliation, and public API tests. Component boundaries are still descriptions: there is no component-instance store, render invocation, or mount/update/unmount lifecycle yet. Native rendering, Android/iOS lifecycle integration, packaging, the public UI macro, and the CLI are not implemented. APIs are not stable.
+> Status: experimental foundation. The current implementation is a platform-independent headless runtime prototype with focused core modules, reactive values, explicit user-component boundaries, press handlers, component-aware keyed reconciliation, and a headless component instance runtime. The runtime preserves component identity and state slots across commits but does not yet invoke render functions or integrate with native rendering. Native rendering, Android/iOS lifecycle integration, packaging, the public UI macro, and the CLI are not implemented. APIs are not stable.
 
 ## Principles
 
@@ -21,7 +21,7 @@ DOT aims to make native application development approachable without hiding Rust
 
 | Crate | Responsibility |
 |---|---|
-| `dot-core` | Modular headless tree, component identity boundaries, signals, test IDs, press dispatch, and keyed reconciliation |
+| `dot-core` | Modular headless tree, component identity boundaries, signals, test IDs, press dispatch, and keyed reconciliation |\n| `dot-runtime` | Headless component instance identity, typed state slots, and lifecycle commits |
 | `dot-test` | Headless mounting, tap simulation, and UI assertions |
 | `dot-macros` | Declarative UI and style macros (planned) |
 | `dot` | Public facade and prelude (planned) |
