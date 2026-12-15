@@ -35,7 +35,7 @@ impl TestApp {
 
     /// Dispatches a press to an element and refreshes the tree after success.
     ///
-    /// Returns false when no matching press handler exists.
+    /// Returns false when no matching element has a press handler.
     pub fn tap(&mut self, test_id: &str) -> bool {
         if !self.root.press_by_test_id(test_id) {
             return false;
@@ -91,7 +91,7 @@ mod tests {
                     Node::text(format!("Count: {}", app_count.get())),
                     Node::element("Button", [Node::text("Increment")])
                         .with_test_id("increment")
-                        .on_press(move || button_count.update(|value| *value += 1)),
+                        .on_press(move |_| button_count.update(|value| *value += 1)),
                 ],
             )
         });
@@ -102,5 +102,24 @@ mod tests {
         assert!(app.tap("increment"));
         app.assert_text("Count: 2");
         assert!(!app.tap("unknown"));
+    }
+
+    #[test]
+    fn tap_bubbles_to_parent_handler() {
+        let parent_taps = Signal::new(0);
+        let observed = parent_taps.clone();
+        let mut app = TestApp::mount_with(move || {
+            let parent_count = observed.clone();
+            Node::element(
+                "Column",
+                [Node::element("Button", [Node::text("Tap")])
+                    .with_test_id("child")
+                    .on_press(|_| {})],
+            )
+            .on_press(move |_| parent_count.update(|count| *count += 1))
+        });
+
+        assert!(app.tap("child"));
+        assert_eq!(parent_taps.get(), 1);
     }
 }
