@@ -538,6 +538,77 @@ mod tests {
     }
 
     #[test]
+    fn reusing_a_key_under_another_parent_does_not_transfer_instance_state() {
+        let mut runtime = ComponentRuntime::new();
+        runtime
+            .commit(Node::element(
+                "Root",
+                [
+                    Node::element(
+                        "Group",
+                        [Node::component::<Profile>([Node::text("P")]).with_key("item")],
+                    )
+                    .with_key("left"),
+                    Node::element("Group", []).with_key("right"),
+                ],
+            ))
+            .unwrap();
+        let old_id = runtime.instances().next().unwrap().id();
+        let slot = StateSlotId::new(0);
+        runtime.set_state(old_id, slot, String::from("left-state")).unwrap();
+
+        let commit = runtime
+            .commit(Node::element(
+                "Root",
+                [
+                    Node::element("Group", []).with_key("left"),
+                    Node::element(
+                        "Group",
+                        [Node::component::<Profile>([Node::text("P")]).with_key("item")],
+                    )
+                    .with_key("right"),
+                ],
+            ))
+            .unwrap();
+        let new_id = runtime.instances().next().unwrap().id();
+
+        assert_ne!(old_id, new_id);
+        assert_eq!(runtime.state::<String>(new_id, slot).unwrap(), None);
+        assert!(commit.events().contains(&LifecycleEvent::Unmounted {
+            instance_id: old_id,
+            path: NodePath::new(vec![0, 0]),
+        }));
+        assert!(commit.events().contains(&LifecycleEvent::Mounted {
+            instance_id: new_id,
+            path: NodePath::new(vec![1, 0]),
+        }));
+    }
+
+    #[test]
+    fn state_slots_initialize_once_and_reject_type_changes() {
+        let mut runtime = ComponentRuntime::new();
+        runtime.commit(Node::component::<Profile>([])).unwrap();
+        let id = runtime.instances().next().unwrap().id();
+        let slot = StateSlotId::new(3);
+        let initialized = runtime
+            .state_or_insert_with(id, slot, || String::from("first"))
+            .unwrap();
+        let retained = runtime
+            .state_or_insert_with(id, slot, || String::from("second"))
+            .unwrap();
+
+        assert_eq!(initialized, "first");
+        assert_eq!(retained, "first");
+        assert_eq!(
+            runtime.state::<u32>(id, slot),
+            Err(StateError::TypeMismatch {
+                instance_id: id,
+                slot,
+            })
+        );
+    }
+
+    #[test]
     fn invalid_snapshot_rolls_back_tree_instances_and_state() {
         let mut runtime = ComponentRuntime::new();
         runtime.commit(profile_tree()).unwrap();
