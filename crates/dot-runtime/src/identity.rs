@@ -62,4 +62,3 @@ impl ComponentInstance {
         &self.path
     }
 }
-
