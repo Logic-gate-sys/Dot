@@ -33,6 +33,7 @@ Run the current headless examples:
 ```bash
 cargo run -p dot-test --example counter
 cargo run -p dot-runtime --example keyed_state
+cargo run -p dot-runtime --example component_execution
 ```
 
 ## Roadmap
