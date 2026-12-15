@@ -162,7 +162,7 @@ impl Node {
     #[must_use]
     pub fn test_id(&self) -> Option<&str> {
         match self {
-            Self::Text(_) => None,
+            Self::Text(_) | Self::Component { .. } => None,
             Self::Element { test_id, .. } => test_id.as_ref().map(TestId::as_str),
         }
     }
