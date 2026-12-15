@@ -38,6 +38,7 @@ Milestones are complete only when acceptance criteria are demonstrated in code a
 
 ## M4 — Developer experience and ecosystem
 
+- [x] Document modular crate boundaries and contributor expectations.
 - [ ] Build the dot CLI around Cargo and native toolchains.
 - [ ] Add project templates and agent-readable documentation.
 - [ ] Document third-party crate conventions.
