@@ -1,11 +1,15 @@
+//! Integration tests for preserving component boundaries around rendered output.
+
 use dot_core::{ComponentDefinition, Node};
 use dot_runtime::{ComponentContext, ComponentRuntime, ObjectComponent};
 use std::any::Any;
 
-fn function_card(props: &String, _context: &mut ComponentContext<'_>) -> Result<Node, String> {
+struct CardProps(String);
+
+fn function_card(props: &CardProps, _context: &mut ComponentContext<'_>) -> Result<Node, String> {
     Ok(Node::element(
         "Card",
-        [Node::text(props.clone()), Node::text("!")],
+        [Node::text(props.0.clone()), Node::text("!")],
     ))
 }
 
@@ -42,7 +46,7 @@ fn function_boundary_preserves_component_identity_around_host_output() {
     let instance_id = runtime.instances().next().unwrap().id();
 
     let boundary = runtime
-        .render_function_boundary(instance_id, function_card, &String::from("Hello"))
+        .render_function_boundary(instance_id, function_card, &CardProps(String::from("Hello")))
         .unwrap();
 
     assert_eq!(boundary.text_content(), "Hello!");
