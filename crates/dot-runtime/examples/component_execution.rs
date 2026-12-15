@@ -93,7 +93,7 @@ fn main() {
             "Root",
             [
                 Node::function_component(greeting, [greeting_output]).with_key("greeting"),
-                Node::component::<StatusPanel>([updated_status]).with_key("status"),
+                Node::component::<StatusPanel>([status_output, updated_status]).with_key("status"),
             ],
         ))
         .expect("rendered component output should commit");
@@ -101,7 +101,4 @@ fn main() {
     let text = runtime.root().unwrap().text_content();
     println!("{text}");
 
-    // The first object output is deliberately rendered above to show that
-    // object props can change between renders while its runtime identity stays.
-    let _ = status_output;
 }
