@@ -13,6 +13,7 @@ Milestones are complete only when acceptance criteria are demonstrated in code a
 ## M1 — Headless runtime
 
 - [x] Add explicit stable node keys (identity metadata only).
+- [x] Validate sibling-key uniqueness before reconciliation.
 - [ ] Define component reconciliation and mount/update/unmount lifecycle.
 - [x] Add a basic press event model and test-ID dispatch.
 - [x] Add target-to-root press bubbling and propagation stopping.
