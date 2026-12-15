@@ -3,6 +3,7 @@
 //! The runtime depends on dot-core and owns component instance identity,
 //! persistent state slots, function/object component invocation, and commits.
 
+mod boundary;
 mod component;
 mod context;
 mod error;
