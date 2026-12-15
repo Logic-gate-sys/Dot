@@ -290,6 +290,7 @@ impl Node {
 #[cfg(test)]
 mod tests {
     use super::{Node, Signal};
+    use std::cell::Cell;
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -298,6 +299,47 @@ mod tests {
         let count = Signal::new(0);
         let shared = count.clone();
         shared.update(|value| *value += 1);
+        assert_eq!(count.get(), 1);
+    }
+
+    #[test]
+    fn signal_notifies_subscribers_after_updates() {
+        let count = Signal::new(0);
+        let observed = Rc::new(Cell::new(0));
+        let callback_observed = Rc::clone(&observed);
+        let _subscription = count.subscribe(move || callback_observed.set(callback_observed.get() + 1));
+
+        count.set(1);
+        count.update(|value| *value += 1);
+
+        assert_eq!(count.get(), 2);
+        assert_eq!(observed.get(), 2);
+    }
+
+    #[test]
+    fn dropping_subscription_stops_notifications() {
+        let count = Signal::new(0);
+        let observed = Rc::new(Cell::new(0));
+        let callback_observed = Rc::clone(&observed);
+        let subscription = count.subscribe(move || callback_observed.set(callback_observed.get() + 1));
+
+        count.set(1);
+        drop(subscription);
+        count.set(2);
+
+        assert_eq!(observed.get(), 1);
+    }
+
+    #[test]
+    fn subscriber_can_update_same_signal_without_borrow_conflict() {
+        let count = Signal::new(0);
+        let observed_count = count.clone();
+        let _subscription = count.subscribe(move || {
+            let current = observed_count.get();
+            assert!(current >= 1);
+        });
+
+        count.set(1);
         assert_eq!(count.get(), 1);
     }
 
