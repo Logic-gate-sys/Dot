@@ -451,6 +451,8 @@ impl ComponentRuntime {
 
         self.state
             .retain(|(instance_id, _), _| next_instances.contains_key(instance_id));
+        self.objects
+            .retain(|instance_id, _| next_instances.contains_key(instance_id));
         self.instances = next_instances;
         self.root = Some(next);
 
