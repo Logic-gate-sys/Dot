@@ -8,7 +8,7 @@ Milestones are complete only when acceptance criteria are demonstrated in code a
 - [x] Add a minimal platform-independent core crate.
 - [x] Add a headless test harness for tree inspection.
 - [x] Add CI for formatting, linting, and tests.
-- [ ] Validate the current workspace with a successful Rust toolchain run.
+- [x] Validate the current workspace with a successful Rust toolchain run (format, Clippy, and tests).
 
 ## M1 — Headless runtime
 
