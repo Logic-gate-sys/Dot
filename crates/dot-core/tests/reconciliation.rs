@@ -1,6 +1,6 @@
 //! Integration tests for the public reconciliation API.
 
-use dot_core::{Node, ReconcileOperation, TreeSide, reconcile};
+use dot_core::{MatchedNodeKind, Node, ReconcileOperation, TreeSide, reconcile};
 
 #[test]
 fn public_reconciliation_api_reports_keyed_insertions_and_moves() {
@@ -24,6 +24,11 @@ fn public_reconciliation_api_reports_keyed_insertions_and_moves() {
         ReconcileOperation::Move { old_path, new_path }
             if old_path.as_slice() == [0] && new_path.as_slice() == [1]
     )));
+    assert!(plan.matches().iter().any(|matched| {
+        matched.kind() == MatchedNodeKind::Element
+            && matched.old_path().as_slice() == [0]
+            && matched.new_path().as_slice() == [1]
+    }));
 }
 
 #[test]
