@@ -198,10 +198,11 @@ mod tests {
         count.set(1);
         let plan = app.refresh_with_plan().unwrap();
 
-        assert!(plan.operations().iter().any(|operation| matches!(
-            operation,
-            ReconcileOperation::UpdateText { .. }
-        )));
+        assert!(
+            plan.operations()
+                .iter()
+                .any(|operation| matches!(operation, ReconcileOperation::UpdateText { .. }))
+        );
         app.assert_text("Count: 1");
     }
 
