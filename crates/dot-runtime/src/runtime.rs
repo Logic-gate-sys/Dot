@@ -1,7 +1,5 @@
 //! Component instance store and headless execution engine.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
 use super::{
     ComponentCommit, ComponentContext, ComponentInstance, ComponentInstanceId,
     ComponentRenderError, LifecycleEvent, ObjectComponent, ObjectMountError, StateError,
@@ -11,6 +9,8 @@ use dot_core::{
     ComponentDefinition, ComponentTypeId, MatchedNodeKind, Node, NodePath, ReconcileError,
     ReconcilePlan, reconcile,
 };
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
 /// Owns component instance identities and state slots for committed snapshots.
 ///
@@ -331,4 +331,3 @@ fn collect_components(
         path.pop();
     }
 }
-
