@@ -13,16 +13,18 @@ Testing is a framework requirement, not an afterthought. Application behavior sh
 
 ## Current support
 
-The initial `dot-core` prototype provides cloneable single-threaded signals, a headless node tree, stable test IDs, and press-handler dispatch. `dot-test` provides:
+The current prototype provides:
 
-- `TestApp::mount` for a static tree.
-- `TestApp::mount_with` for a UI builder that is re-run after successful taps.
-- `TestApp::tap` to dispatch a press handler by test ID.
-- `assert_text` and `assert_exists` to inspect the latest tree.
+- Cloneable single-threaded `Signal<T>` values (synchronous only).
+- A headless node tree with optional stable keys and test IDs.
+- Press handlers that bubble from target to root.
+- `PressEvent::stop_propagation` to stop ancestor handlers.
+- `TestApp::mount` for static trees and `mount_with` for rebuildable UI.
+- `TestApp::tap`, `assert_text`, and `assert_exists`.
 
-The harness does **not** yet render screenshots, simulate a full platform input system, or launch native applications. These are separate milestones.
+Stable keys are metadata only at this stage; they do not preserve component state because reconciliation and lifecycle are not implemented. The harness does not render screenshots or launch native applications.
 
-## Compiling API example
+## Example
 
 ```rust
 use dot_core::{Node, Signal};
@@ -33,14 +35,13 @@ let app_count = count.clone();
 
 let mut app = TestApp::mount_with(move || {
     let button_count = app_count.clone();
-
     Node::element(
         "Column",
         [
             Node::text(format!("Count: {}", app_count.get())),
             Node::element("Button", [Node::text("Increment")])
                 .with_test_id("increment")
-                .on_press(move || button_count.update(|value| *value += 1)),
+                .on_press(move |_| button_count.update(|value| *value += 1)),
         ],
     )
 });
@@ -49,8 +50,6 @@ app.assert_text("Count: 0");
 assert!(app.tap("increment"));
 app.assert_text("Count: 1");
 ```
-
-This uses the current low-level node API. The future component builder and declarative view syntax are not implemented yet.
 
 ## Quality gates
 
