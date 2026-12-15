@@ -3,10 +3,13 @@ use dot_core::{Node, ReconcileOperation, TreeSide, reconcile};
 #[test]
 fn public_reconciliation_api_reports_keyed_insertions_and_moves() {
     let old = Node::element("Column", [Node::element("Row", []).with_key("stable")]);
-    let new = Node::element("Column", [
-        Node::element("Row", []).with_key("inserted"),
-        Node::element("Row", []).with_key("stable"),
-    ]);
+    let new = Node::element(
+        "Column",
+        [
+            Node::element("Row", []).with_key("inserted"),
+            Node::element("Row", []).with_key("stable"),
+        ],
+    );
 
     let plan = reconcile(&old, &new).expect("valid sibling keys should reconcile");
 
@@ -24,14 +27,17 @@ fn public_reconciliation_api_reports_keyed_insertions_and_moves() {
 #[test]
 fn public_reconciliation_api_exposes_structured_duplicate_key_errors() {
     let old = Node::element("Column", []);
-    let new = Node::element("Column", [
-        Node::element("Row", []).with_key("duplicate"),
-        Node::element("Row", []).with_key("duplicate"),
-    ]);
+    let new = Node::element(
+        "Column",
+        [
+            Node::element("Row", []).with_key("duplicate"),
+            Node::element("Row", []).with_key("duplicate"),
+        ],
+    );
 
     let error = reconcile(&old, &new).expect_err("duplicate sibling keys must fail");
 
     assert_eq!(error.side(), TreeSide::New);
-    assert_eq!(error.parent_path().as_slice(), []);
+    assert!(error.parent_path().as_slice().is_empty());
     assert!(error.to_string().contains("duplicate sibling keys"));
 }
