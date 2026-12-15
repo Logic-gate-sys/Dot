@@ -226,10 +226,7 @@ impl Node {
             return false;
         }
 
-        let mut event = PressEvent {
-            target: TestId::new(id),
-            propagation_stopped: false,
-        };
+        let mut event = PressEvent::new(TestId::new(id));
 
         for handler in handlers {
             handler(&mut event);
