@@ -1,3 +1,5 @@
+//! Integration tests for the public reconciliation API.
+
 use dot_core::{Node, ReconcileOperation, TreeSide, reconcile};
 
 #[test]
@@ -15,12 +17,12 @@ fn public_reconciliation_api_reports_keyed_insertions_and_moves() {
 
     assert!(plan.operations().iter().any(|operation| matches!(
         operation,
-        ReconcileOperation::Insert { new_path } if new_path.as_slice() == &[0]
+        ReconcileOperation::Insert { new_path } if new_path.as_slice() == [0]
     )));
     assert!(plan.operations().iter().any(|operation| matches!(
         operation,
         ReconcileOperation::Move { old_path, new_path }
-            if old_path.as_slice() == &[0] && new_path.as_slice() == &[1]
+            if old_path.as_slice() == [0] && new_path.as_slice() == [1]
     )));
 }
 
