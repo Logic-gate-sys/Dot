@@ -28,10 +28,11 @@ DOT aims to make native application development approachable without hiding Rust
 | `dot` | Public facade and prelude (planned) |
 | `dot-cli` | Project, build, check, test, and package workflows (planned) |
 
-Run the current counter example:
+Run the current headless examples:
 
 ```bash
 cargo run -p dot-test --example counter
+cargo run -p dot-runtime --example keyed_state
 ```
 
 ## Roadmap
