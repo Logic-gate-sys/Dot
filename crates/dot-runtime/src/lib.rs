@@ -144,7 +144,11 @@ impl fmt::Display for StateError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::UnknownInstance(instance_id) => {
-                write!(formatter, "component instance {} is not mounted", instance_id.get())
+                write!(
+                    formatter,
+                    "component instance {} is not mounted",
+                    instance_id.get()
+                )
             }
             Self::TypeMismatch { instance_id, slot } => write!(
                 formatter,
@@ -356,7 +360,8 @@ impl ComponentRuntime {
         }
 
         let value = initialize();
-        self.state.insert((instance_id, slot), Box::new(value.clone()));
+        self.state
+            .insert((instance_id, slot), Box::new(value.clone()));
         Ok(value)
     }
 
@@ -458,11 +463,15 @@ mod tests {
 
         let profile_id = runtime
             .instances()
-            .find(|instance| instance.component_type() == dot_core::ComponentTypeId::of::<Profile>())
+            .find(|instance| {
+                instance.component_type() == dot_core::ComponentTypeId::of::<Profile>()
+            })
             .unwrap()
             .id();
         let slot = StateSlotId::new(0);
-        runtime.set_state(profile_id, slot, String::from("kept")).unwrap();
+        runtime
+            .set_state(profile_id, slot, String::from("kept"))
+            .unwrap();
 
         let commit = runtime
             .commit(Node::element(
@@ -521,8 +530,10 @@ mod tests {
         }));
         assert!(matches!(
             commit.plan().unwrap().operations(),
-            [ReconcileOperation::Move { .. }, ReconcileOperation::Replace { .. }]
-                | [ReconcileOperation::Replace { .. }]
+            [
+                ReconcileOperation::Move { .. },
+                ReconcileOperation::Replace { .. }
+            ] | [ReconcileOperation::Replace { .. }]
         ));
     }
 
@@ -552,9 +563,7 @@ mod tests {
     fn removing_component_drops_its_state_slot_once() {
         let drops = Rc::new(Cell::new(0));
         let mut runtime = ComponentRuntime::new();
-        runtime
-            .commit(Node::component::<Profile>([]))
-            .unwrap();
+        runtime.commit(Node::component::<Profile>([])).unwrap();
         let id = runtime.instances().next().unwrap().id();
         runtime
             .set_state(id, StateSlotId::new(0), DropProbe(Rc::clone(&drops)))
@@ -578,7 +587,9 @@ mod tests {
     fn unmount_events_are_child_before_parent() {
         let mut runtime = ComponentRuntime::new();
         runtime
-            .commit(Node::component::<Profile>([Node::component::<Settings>([])]))
+            .commit(Node::component::<Profile>([
+                Node::component::<Settings>([]),
+            ]))
             .unwrap();
 
         let commit = runtime.commit(Node::text("removed")).unwrap();
