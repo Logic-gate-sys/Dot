@@ -438,5 +438,3 @@ mod tests {
         assert_eq!(unmounted, [ComponentInstanceId(2), ComponentInstanceId(1)]);
     }
 }
-
-}
