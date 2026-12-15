@@ -50,6 +50,8 @@ pub enum MatchedNodeKind {
     Text,
     /// An element node whose kind and identity matched across snapshots.
     Element,
+    /// A user-defined component boundary with the same definition identity.
+    Component,
 }
 
 /// A node identity retained from the old snapshot into the new snapshot.
@@ -320,6 +322,32 @@ fn diff_node(
                 matches,
             );
         }
+        (
+            Node::Component {
+                component_type: old_type,
+                children: old_children,
+                ..
+            },
+            Node::Component {
+                component_type: new_type,
+                children: new_children,
+                ..
+            },
+        ) if old_type == new_type => {
+            matches.push(ReconcileMatch {
+                old_path: old_path.clone(),
+                new_path: new_path.clone(),
+                kind: MatchedNodeKind::Component,
+            });
+            diff_children(
+                old_children,
+                new_children,
+                old_path,
+                new_path,
+                operations,
+                matches,
+            );
+        }
         _ => operations.push(ReconcileOperation::Replace {
             old_path: old_path.clone(),
             new_path: new_path.clone(),
@@ -461,6 +489,130 @@ mod tests {
             old_path: path(&[0]),
             new_path: path(&[0]),
         }));
+    }
+
+    struct ProfileComponent;
+    impl crate::ComponentDefinition for ProfileComponent {
+        const NAME: &'static str = "ProfileComponent";
+    }
+
+    struct SettingsComponent;
+    impl crate::ComponentDefinition for SettingsComponent {
+        const NAME: &'static str = "SettingsComponent";
+    }
+
+    fn profile_function() {}
+
+    fn settings_function() {}
+
+    #[test]
+    fn component_boundary_retains_identity_and_reconciles_multiple_output_nodes() {
+        let old = Node::element(
+            "Root",
+            [Node::component::<ProfileComponent>([
+                Node::element("Label", [Node::text("Before")]),
+                Node::element("Button", []),
+            ])
+            .with_key("profile")],
+        );
+        let new = Node::element(
+            "Root",
+            [Node::component::<ProfileComponent>([
+                Node::element("Label", [Node::text("After")]),
+                Node::element("Button", []),
+            ])
+            .with_key("profile")],
+        );
+
+        let plan = reconcile(&old, &new).unwrap();
+        assert!(plan.matches().iter().any(|matched| {
+            matched.kind() == super::MatchedNodeKind::Component
+                && matched.old_path() == &path(&[0])
+                && matched.new_path() == &path(&[0])
+        }));
+        assert!(plan.operations().contains(&Op::UpdateText {
+            old_path: path(&[0, 0, 0]),
+            new_path: path(&[0, 0, 0]),
+        }));
+    }
+
+    #[test]
+    fn keyed_component_move_retains_component_type_identity() {
+        let old = Node::element(
+            "Root",
+            [
+                Node::component::<ProfileComponent>([Node::text("Profile")]).with_key("profile"),
+                Node::component::<SettingsComponent>([Node::text("Settings")]).with_key("settings"),
+            ],
+        );
+        let new = Node::element(
+            "Root",
+            [
+                Node::component::<SettingsComponent>([Node::text("Settings")]).with_key("settings"),
+                Node::component::<ProfileComponent>([Node::text("Profile")]).with_key("profile"),
+            ],
+        );
+
+        let plan = reconcile(&old, &new).unwrap();
+        assert!(plan.operations().contains(&Op::Move {
+            old_path: path(&[0]),
+            new_path: path(&[1]),
+        }));
+        assert!(plan.matches().iter().any(|matched| {
+            matched.kind() == super::MatchedNodeKind::Component
+                && matched.old_path() == &path(&[0])
+                && matched.new_path() == &path(&[1])
+        }));
+    }
+
+    #[test]
+    fn same_key_with_different_component_type_is_replaced() {
+        let old = Node::element(
+            "Root",
+            [Node::component::<ProfileComponent>([Node::text("Old")]).with_key("screen")],
+        );
+        let new = Node::element(
+            "Root",
+            [Node::component::<SettingsComponent>([Node::text("New")]).with_key("screen")],
+        );
+
+        let plan = reconcile(&old, &new).unwrap();
+        assert!(plan.operations().contains(&Op::Replace {
+            old_path: path(&[0]),
+            new_path: path(&[0]),
+        }));
+        assert!(!plan.matches().iter().any(|matched| {
+            matched.kind() == super::MatchedNodeKind::Component
+                && matched.old_path() == &path(&[0])
+        }));
+    }
+
+    #[test]
+    fn function_items_provide_distinct_component_definition_types() {
+        let old = Node::element(
+            "Root",
+            [Node::function_component(profile_function, [Node::text("Profile")])
+                .with_key("screen")],
+        );
+        let same = Node::element(
+            "Root",
+            [Node::function_component(profile_function, [Node::text("Profile")])
+                .with_key("screen")],
+        );
+        let changed = Node::element(
+            "Root",
+            [Node::function_component(settings_function, [Node::text("Settings")])
+                .with_key("screen")],
+        );
+
+        assert!(reconcile(&old, &same).unwrap().is_empty());
+        assert!(reconcile(&old, &changed)
+            .unwrap()
+            .operations()
+            .contains(&Op::Replace {
+                old_path: path(&[0]),
+                new_path: path(&[0]),
+            }));
     }
 
     #[test]
