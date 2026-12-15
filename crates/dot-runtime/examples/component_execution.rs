@@ -97,5 +97,4 @@ fn main() {
 
     let text = runtime.root().unwrap().text_content();
     println!("{text}");
-
 }
