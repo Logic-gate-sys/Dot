@@ -111,3 +111,8 @@ The current `Node` remains a render description and must not own persistent comp
 - Native bridge strategy for Android and iOS.
 
 These decisions require working prototypes and documented trade-offs; avoid stabilizing APIs prematurely.
+
+
+## Recursive component evaluation direction
+
+The next runtime milestone is a runtime-owned intermediate view description that can represent host nodes and nested component invocations before evaluation. It must not be added to `dot-core::Node`: executable renderers, erased props, and runtime state belong above the pure core contract. The runtime will match component boundaries before recursively invoking children, stage state and instance changes for the whole pass, and publish only after every component succeeds. The evaluated host tree must contain no component pseudo-elements. See [ADR 0004](decisions/0004-recursive-component-evaluation.md) for the proposed transaction, identity constraints, ownership boundaries, and acceptance tests. This is a design direction, not implemented functionality.
