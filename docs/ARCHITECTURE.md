@@ -2,7 +2,7 @@
 
 ## Current implementation boundary
 
-The first milestone is a platform-independent, headless runtime prototype. Core behavior must be exercisable without Android, iOS, a GPU, or a windowing system. This keeps behavior testable and prevents the renderer from dictating the public programming model too early.
+DOT is being built around a platform-independent runtime contract first. Core behavior must be exercisable without Android, iOS, a GPU, or a windowing system. A renderer will consume this contract; it must not define the public programming model accidentally.
 
 ## Initial crates
 
@@ -12,20 +12,37 @@ The first milestone is a platform-independent, headless runtime prototype. Core 
 - **dot:** planned public facade and prelude.
 - **dot-cli:** planned developer tooling. Cargo remains the package manager.
 
+## Runtime model
+
+### Node identity
+
+A node may have an explicit stable key via `with_key`. Keys are intended to let a future reconciler distinguish a logical child from a different child occupying the same position after a rebuild. Keys are currently metadata only: there is no reconciler, retained component state, or mount/unmount lifecycle yet.
+
+Test IDs are separate. A key identifies logical UI identity; a test ID gives tests and automation a stable way to find an element. They must not be conflated.
+
+### Events
+
+Press events target an element identified by test ID and bubble from the target toward the root. A handler can stop further bubbling. The current prototype has only press events; capture phase, cancellation results, pointer gestures, keyboard input, and native event adapters remain future work.
+
+### State
+
+`Signal<T>` is a cloneable, single-threaded shared value. Reads and writes are synchronous. It currently has no subscriber tracking, batching, scheduling, or automatic component invalidation. Those semantics must be designed before reactive updates are presented as a complete UI runtime.
+
 ## Runtime constraints
 
 1. Keep the initial core safe Rust; isolate and review any future unsafe platform boundary.
 2. Make state ownership and update semantics explicit.
 3. Keep UI descriptions inspectable without rendering.
-4. Give interactive elements stable identifiers for testing and accessibility.
+4. Keep stable keys, test IDs, and accessibility identifiers conceptually distinct.
 5. Keep platform lifecycle and rendering behind adapters.
 6. Do not promise cross-platform parity until behavior is validated on both targets.
+7. Keep test APIs built on the same event and tree contracts used by applications.
 
-## Open design decisions
+## Decisions still open
 
-- Reactive scheduling: synchronous updates versus a queued runtime.
-- Component identity and lifecycle semantics.
-- Event propagation, cancellation, and gesture abstraction.
+- Reactive subscriptions, batching, and deterministic scheduling.
+- Component lifecycle and reconciliation semantics.
+- Capture/bubble event phases, event cancellation, and gesture abstraction.
 - Layout engine and native rendering strategy.
 - Accessibility semantics and focus management.
 - Styling resolution order and compile-time validation.
