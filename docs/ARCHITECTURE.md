@@ -6,7 +6,8 @@ DOT is being built around a platform-independent runtime contract first. Core be
 
 ## Initial crates
 
-- **dot-core:** platform-independent primitives. It must not depend on Android/iOS SDKs, a renderer, networking, or optional DOT packages.
+- **dot-core:** platform-independent tree, identity, state, event, and reconciliation contracts. It must not depend on Android/iOS SDKs, a renderer, networking, or optional DOT packages.
+- **dot-runtime:** component instance identity, state slots, and headless commit lifecycle. It depends on dot-core; core does not depend on it.
 - **dot-test:** development-time helpers built on public core contracts. It is not a production runtime dependency.
 - **dot-macros:** planned declarative UI and style macros, introduced after the tree/component contracts stabilize.
 - **dot:** planned public facade and prelude.
