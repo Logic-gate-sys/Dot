@@ -14,7 +14,7 @@ fn main() {
                 Node::text(format!("Count: {}", app_count.get())),
                 Node::element("Button", [Node::text("Increment")])
                     .with_test_id("increment")
-                    .on_press(move || button_count.update(|value| *value += 1)),
+                    .on_press(move |_| button_count.update(|value| *value += 1)),
             ],
         )
     });
