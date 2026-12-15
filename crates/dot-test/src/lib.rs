@@ -61,6 +61,32 @@ impl TestApp {
             "expected an element with test id {test_id:?} to exist"
         );
     }
+
+    /// Asserts that an element has the expected node kind.
+    pub fn assert_kind(&self, test_id: &str, expected_kind: &str) {
+        let node = self
+            .root
+            .find_by_test_id(test_id)
+            .unwrap_or_else(|| panic!("expected an element with test id {test_id:?} to exist"));
+        assert_eq!(
+            node.kind(),
+            Some(expected_kind),
+            "expected element {test_id:?} to have kind {expected_kind:?}"
+        );
+    }
+
+    /// Asserts that an element has the expected number of direct children.
+    pub fn assert_child_count(&self, test_id: &str, expected_count: usize) {
+        let node = self
+            .root
+            .find_by_test_id(test_id)
+            .unwrap_or_else(|| panic!("expected an element with test id {test_id:?} to exist"));
+        assert_eq!(
+            node.children().len(),
+            expected_count,
+            "expected element {test_id:?} to have {expected_count} direct children"
+        );
+    }
 }
 
 #[cfg(test)]
@@ -77,6 +103,8 @@ mod tests {
 
         app.assert_text("Continue");
         app.assert_exists("continue");
+        app.assert_kind("continue", "Button");
+        app.assert_child_count("continue", 1);
     }
 
     #[test]
