@@ -60,9 +60,19 @@ Press events target an element identified by test ID and bubble from the target 
 
 `Signal<T>` is a cloneable, single-threaded shared value. Reads and writes are synchronous. `subscribe` registers a callback and returns a `Subscription`; dropping the handle unregisters that callback. Updates notify a snapshot of subscribers in registration order, after the value borrow has ended. Subscribers added during a notification begin receiving updates on the next change. A callback panic propagates to the caller and stops the remaining callbacks for that notification. There is no batching, scheduler, dependency tracking, or automatic component invalidation yet.
 
-## Component instances and lifecycle
+## Component authoring and lifecycle
 
-The current node tree is a render description, not a component-instance store. Do not attach persistent state or lifecycle flags to `Node`, and do not use snapshot-relative `NodePath` values as persistent instance IDs. A future runtime layer will own component instances and consume the reconciler's retained old-to-new match mapping. It must distinguish user-defined components from host elements and remain a separate dependency layer above `dot-core`. The lifecycle boundary and deferred implementation are recorded in [ADR 0002](decisions/0002-component-instance-lifecycle.md).
+The component model must support functional and object-oriented authoring styles through one runtime contract. They must share component boundaries, reconciliation semantics, instance identity, and lifecycle behavior; they are not separate runtime systems.
+
+Keep three identities distinct:
+
+- **Component type identity** identifies the definition being rendered.
+- **Component instance identity** is allocated and owned by the runtime for one mounted occurrence.
+- **Sibling key** is an optional, parent-scoped hint for matching child occurrences across snapshots.
+
+Test IDs and accessibility identifiers remain separate. A component boundary must remain represented around its rendered subtree until the runtime has matched and preserved the component instance; flattening it into host nodes too early loses the identity of components that render multiple or zero host elements. Component boundaries are runtime constructs, not native host elements.
+
+The current `Node` remains a render description and must not own persistent component state or lifecycle flags. `dot-core` owns pure tree/key/reconciliation contracts. A future runtime above core owns component instances, state slots, render invocation, commit, and lifecycle. Authoring macros translate syntax into this shared contract but do not own state. See [ADR 0002](decisions/0002-component-instance-lifecycle.md) for lifecycle ownership and [ADR 0003](decisions/0003-component-authoring-and-identity.md) for the authoring and identity model.
 
 ## Runtime constraints
 
@@ -77,7 +87,8 @@ The current node tree is a render description, not a component-instance store. D
 ## Decisions still open
 
 - Batching, scheduling, dependency tracking, and automatic component invalidation.
-- Component lifecycle and reconciliation semantics.
+- Concrete component props/context API and component-tree representation.
+- Effect scheduling and commit failure semantics.
 - Capture/bubble event phases, event cancellation, and gesture abstraction.
 - Layout engine and native rendering strategy.
 - Accessibility semantics and focus management.
