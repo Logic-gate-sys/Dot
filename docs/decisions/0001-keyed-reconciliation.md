@@ -1,12 +1,12 @@
 # Decision: keyed reconciliation contract
 
-- Status: Proposed for the headless runtime prototype
+- Status: Implemented as an experimental headless matcher
 - Date: 2026-12-15
 - Scope: `dot-core` tree identity and future reconciliation
 
 ## Context
 
-DOT rebuilds a declarative node tree from application state. Stable keys currently exist as metadata, but there is no reconciler or retained component state. Before implementing either, the framework needs predictable rules for matching old and new children. Those rules must be testable without a native renderer and must not force application developers into a particular state-management or project architecture.
+DOT rebuilds a declarative node tree from application state. Stable keys exist on node descriptions. The headless matcher now implements the initial matching contract, while retained component state and native lifecycle remain unimplemented. Those rules must be testable without a native renderer and must not force application developers into a particular state-management or project architecture.
 
 ## Decision
 
@@ -44,6 +44,15 @@ Application state must not be stored inside the ephemeral `Node` description. St
 Keep the first matcher in a focused internal tree/reconcile module within `dot-core` while the API is experimental. Do not add renderer or platform dependencies. If reconciliation later needs independent public contracts or a distinct dependency/release boundary, extract a dedicated crate rather than splitting prematurely.
 
 Expose only the stable result/error types needed by the public headless testing surface. Keep matching helpers and mutable implementation details private. The `dot-test` crate should test the public reconciliation contract without reaching into private internals.
+
+## Implemented plan semantics
+
+- `reconcile(old, new)` validates both complete snapshots first and reports the first parent path containing duplicate sibling keys.
+- Operations contain old-snapshot and/or new-snapshot paths. Paths always refer to the original inputs; they are never interpreted against a partially mutated tree.
+- Traversal is deterministic: matched/inserted new children are visited in new sibling order, then unmatched old children are removed in old sibling order. Parent element binding updates precede their child operations.
+- A matched node whose absolute sibling index changes receives a `Move` operation, including when a keyed insertion shifts an unkeyed node's physical index.
+- Same-kind element binding updates are emitted when its test ID or press-handler allocation changes. Identical cloned handlers are recognized by shared `Rc` identity.
+- The matcher returns a plan only. Applying operations, retaining component instances, and coordinating lifecycle are intentionally outside this module.
 
 ## Consequences
 
