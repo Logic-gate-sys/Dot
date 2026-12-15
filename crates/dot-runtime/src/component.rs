@@ -2,7 +2,7 @@
 
 use std::any::Any;
 use super::{ComponentContext, ComponentRenderError};
-use dot_core::{ComponentDefinition, Node};
+use dot_core::Node;
 
 /// A component implementation whose value is owned by the runtime.
 ///
