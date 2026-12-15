@@ -94,10 +94,8 @@ fn parent_view(child: &Node, _context: &mut ComponentContext<'_>) -> Result<Node
 #[test]
 fn nested_object_boundary_keeps_its_instance_when_parent_function_renders_again() {
     let initial_child = Node::component::<ObjectCard>([]);
-    let initial_parent = Node::function_component(
-        parent_view,
-        [Node::element("Parent", [initial_child])],
-    );
+    let initial_parent =
+        Node::function_component(parent_view, [Node::element("Parent", [initial_child])]);
     let mut runtime = ComponentRuntime::new();
     runtime.commit(initial_parent).unwrap();
 
@@ -111,9 +109,7 @@ fn nested_object_boundary_keeps_its_instance_when_parent_function_renders_again(
         .id();
     let child_id = runtime
         .instances()
-        .find(|instance| {
-            instance.component_type() == dot_core::ComponentTypeId::of::<ObjectCard>()
-        })
+        .find(|instance| instance.component_type() == dot_core::ComponentTypeId::of::<ObjectCard>())
         .unwrap()
         .id();
 
