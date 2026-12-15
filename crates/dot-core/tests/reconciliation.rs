@@ -1,6 +1,8 @@
 //! Integration tests for the public reconciliation API.
 
-use dot_core::{\n    ComponentDefinition, MatchedNodeKind, Node, ReconcileOperation, TreeSide, reconcile,\n};
+use dot_core::{
+    ComponentDefinition, MatchedNodeKind, Node, ReconcileOperation, TreeSide, reconcile,
+};
 
 #[test]
 fn public_reconciliation_api_reports_keyed_insertions_and_moves() {
