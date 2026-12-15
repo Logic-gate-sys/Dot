@@ -206,9 +206,7 @@ impl Node {
     pub fn text_content(&self) -> String {
         match self {
             Self::Text(value) => value.clone(),
-            Self::Element { children, .. } => {
-                children.iter().map(Self::text_content).collect()
-            }
+            Self::Element { children, .. } => children.iter().map(Self::text_content).collect(),
         }
     }
 
@@ -307,7 +305,10 @@ mod tests {
     fn node_collects_descendant_text() {
         let tree = Node::element(
             "Column",
-            [Node::text("Hello "), Node::element("Text", [Node::text("DOT")])],
+            [
+                Node::text("Hello "),
+                Node::element("Text", [Node::text("DOT")]),
+            ],
         );
         assert_eq!(tree.text_content(), "Hello DOT");
     }
