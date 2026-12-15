@@ -6,6 +6,20 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 #[test]
+fn signals_can_hold_borrowed_values_and_subscribe() {
+    let value = String::from("initial");
+    let signal = Signal::new(value.as_str());
+    let observed = Rc::new(Cell::new(false));
+    let callback_observed = Rc::clone(&observed);
+    let _subscription = signal.subscribe(move || callback_observed.set(true));
+
+    signal.set("updated");
+
+    assert_eq!(signal.get(), "updated");
+    assert!(observed.get());
+}
+
+#[test]
 fn cloned_signals_share_state() {
     let count = Signal::new(0);
     let shared = count.clone();
