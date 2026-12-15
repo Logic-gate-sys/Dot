@@ -387,7 +387,7 @@ fn collect_components(
 
 #[cfg(test)]
 mod tests {
-    use super::{ComponentInstanceId, ComponentRuntime, LifecycleEvent, StateError, StateSlotId};
+    use super::{\n        ComponentInstanceId, ComponentRuntime, LifecycleEvent, NodePath, StateError, StateSlotId,\n    };
     use dot_core::{ComponentDefinition, Node, ReconcileOperation};
     use std::cell::Cell;
     use std::rc::Rc;
