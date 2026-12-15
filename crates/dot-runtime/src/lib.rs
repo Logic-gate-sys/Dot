@@ -169,7 +169,7 @@ impl std::error::Error for StateError {}
 /// Rendering receives shared access to the component value; update props
 /// through ComponentRuntime::object_mut before rendering. Persistent mutable
 /// state should use the supplied component context.
-pub trait ObjectComponent: ComponentDefinition + Any {
+pub trait ObjectComponent: Any {
     /// Produces this component's host-facing output.
     fn render(&self, context: &mut ComponentContext<'_>) -> Result<Node, ComponentRenderError>;
 
@@ -464,7 +464,7 @@ impl ComponentRuntime {
     /// The component type must match the type used to create the corresponding
     /// Node::component::<T> boundary. Object values are owned by the runtime
     /// and are dropped automatically when that boundary is removed or replaced.
-    pub fn mount_object<C: ObjectComponent>(
+    pub fn mount_object<C: ObjectComponent + ComponentDefinition>(
         &mut self,
         instance_id: ComponentInstanceId,
         component: C,
