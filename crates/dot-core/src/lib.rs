@@ -73,7 +73,8 @@ impl<T> Signal<T> {
     pub fn subscribe(&self, callback: impl Fn() + 'static) -> Subscription {
         let id = self.inner.next_subscriber_id.get();
         self.inner.next_subscriber_id.set(
-            id.checked_add(1).expect("signal subscriber ID space exhausted"),
+            id.checked_add(1)
+                .expect("signal subscriber ID space exhausted"),
         );
         self.inner
             .subscribers
@@ -91,13 +92,8 @@ impl<T> Signal<T> {
     }
 
     fn notify(&self) {
-        let callbacks: Vec<Subscriber> = self
-            .inner
-            .subscribers
-            .borrow()
-            .values()
-            .cloned()
-            .collect();
+        let callbacks: Vec<Subscriber> =
+            self.inner.subscribers.borrow().values().cloned().collect();
 
         for callback in callbacks {
             callback();
@@ -404,7 +400,8 @@ mod tests {
         let count = Signal::new(0);
         let observed = Rc::new(Cell::new(0));
         let callback_observed = Rc::clone(&observed);
-        let _subscription = count.subscribe(move || callback_observed.set(callback_observed.get() + 1));
+        let _subscription =
+            count.subscribe(move || callback_observed.set(callback_observed.get() + 1));
 
         count.set(1);
         count.update(|value| *value += 1);
@@ -418,7 +415,8 @@ mod tests {
         let count = Signal::new(0);
         let observed = Rc::new(Cell::new(0));
         let callback_observed = Rc::clone(&observed);
-        let subscription = count.subscribe(move || callback_observed.set(callback_observed.get() + 1));
+        let subscription =
+            count.subscribe(move || callback_observed.set(callback_observed.get() + 1));
 
         count.set(1);
         drop(subscription);
