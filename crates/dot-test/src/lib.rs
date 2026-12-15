@@ -13,7 +13,10 @@ impl TestApp {
     #[must_use]
     pub fn mount(root: Node) -> Self {
         let snapshot = root.clone();
-        Self { root, render: Box::new(move || snapshot.clone()) }
+        Self {
+            root,
+            render: Box::new(move || snapshot.clone()),
+        }
     }
 
     /// Mounts a UI builder that is called again after each successful interaction.
@@ -26,12 +29,18 @@ impl TestApp {
 
     /// Returns the latest mounted UI tree.
     #[must_use]
-    pub fn root(&self) -> &Node { &self.root }
+    pub fn root(&self) -> &Node {
+        &self.root
+    }
 
     /// Dispatches a press to an element and refreshes the tree after success.
+    ///
     /// Returns false when no matching press handler exists.
     pub fn tap(&mut self, test_id: &str) -> bool {
-        if !self.root.press_by_test_id(test_id) { return false; }
+        if !self.root.press_by_test_id(test_id) {
+            return false;
+        }
+
         self.root = (self.render)();
         true
     }
@@ -39,12 +48,18 @@ impl TestApp {
     /// Asserts that the rendered text contains expected text.
     pub fn assert_text(&self, expected: &str) {
         let actual = self.root.text_content();
-        assert!(actual.contains(expected), "expected rendered text to contain {expected:?}, got {actual:?}");
+        assert!(
+            actual.contains(expected),
+            "expected rendered text to contain {expected:?}, got {actual:?}"
+        );
     }
 
     /// Asserts that an element with the given test identifier exists.
     pub fn assert_exists(&self, test_id: &str) {
-        assert!(self.root.find_by_test_id(test_id).is_some(), "expected an element with test id {test_id:?} to exist");
+        assert!(
+            self.root.find_by_test_id(test_id).is_some(),
+            "expected an element with test id {test_id:?} to exist"
+        );
     }
 }
 
@@ -55,7 +70,11 @@ mod tests {
 
     #[test]
     fn test_app_can_assert_text_and_elements() {
-        let app = TestApp::mount(Node::element("Column", [Node::element("Button", [Node::text("Continue")]).with_test_id("continue")]));
+        let app = TestApp::mount(Node::element(
+            "Column",
+            [Node::element("Button", [Node::text("Continue")]).with_test_id("continue")],
+        ));
+
         app.assert_text("Continue");
         app.assert_exists("continue");
     }
@@ -66,13 +85,17 @@ mod tests {
         let app_count = count.clone();
         let mut app = TestApp::mount_with(move || {
             let button_count = app_count.clone();
-            Node::element("Column", [
-                Node::text(format!("Count: {}", app_count.get())),
-                Node::element("Button", [Node::text("Increment")])
-                    .with_test_id("increment")
-                    .on_press(move || button_count.update(|value| *value += 1)),
-            ])
+            Node::element(
+                "Column",
+                [
+                    Node::text(format!("Count: {}", app_count.get())),
+                    Node::element("Button", [Node::text("Increment")])
+                        .with_test_id("increment")
+                        .on_press(move || button_count.update(|value| *value += 1)),
+                ],
+            )
         });
+
         app.assert_text("Count: 0");
         assert!(app.tap("increment"));
         app.assert_text("Count: 1");
