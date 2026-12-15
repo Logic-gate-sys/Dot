@@ -28,10 +28,11 @@ Milestones are complete only when acceptance criteria are demonstrated in code a
 ### Component authoring
 
 - [x] Record the component authoring and identity design direction ([ADR 0003](decisions/0003-component-authoring-and-identity.md)).
-- [ ] Prototype a component boundary that can wrap multiple host nodes.
-- [ ] Define one shared component contract for function and type-based components.
-- [ ] Prototype stable component type identity and runtime-allocated instance identity.
-- [ ] Test keyed moves, type replacement, parent-scoped keys, and lifecycle cleanup headlessly.
+- [x] Prototype a component boundary that can wrap multiple host nodes.
+- [x] Define a shared boundary/identity contract for function-item and type-based component definitions (render invocation remains deferred).
+- [x] Prototype process-local component type identity, separate from sibling keys and diagnostic names.
+- [x] Implement runtime-allocated component instance identity and typed state slots in dot-runtime.
+- [x] Test keyed moves, type replacement, parent-scoped keys, state disposal, and lifecycle ordering headlessly.
 - [ ] Define props update and render-error behavior before stabilizing the API.
 - [ ] Prototype a declarative view macro after the component contract is validated.
 
