@@ -139,12 +139,29 @@ fn instance_path_lookup_tracks_keyed_component_moves() {
 
     let (first_id, second_id) = {
         let mut instances = runtime.instances();
-        (instances.next().unwrap().id(), instances.next().unwrap().id())
+        (
+            instances.next().unwrap().id(),
+            instances.next().unwrap().id(),
+        )
     };
-    assert_eq!(runtime.instance_at_path(&dot_core::NodePath::new(vec![0])).unwrap().id(), first_id);
-    assert_eq!(runtime.instance_at_path(&dot_core::NodePath::new(vec![1])).unwrap().id(), second_id);
+    assert_eq!(
+        runtime
+            .instance_at_path(&dot_core::NodePath::new(vec![0]))
+            .unwrap()
+            .id(),
+        first_id
+    );
+    assert_eq!(
+        runtime
+            .instance_at_path(&dot_core::NodePath::new(vec![1]))
+            .unwrap()
+            .id(),
+        second_id
+    );
 
-    runtime.commit(Node::element("Root", [second, first])).unwrap();
+    runtime
+        .commit(Node::element("Root", [second, first]))
+        .unwrap();
 
     assert_eq!(runtime.instance_at_path(&dot_core::NodePath::new(vec![0])).unwrap().id(), second_id);
     assert_eq!(runtime.instance_at_path(&dot_core::NodePath::new(vec![1])).unwrap().id(), first_id);
