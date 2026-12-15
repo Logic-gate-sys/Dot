@@ -11,6 +11,13 @@ pub struct PressEvent {
 }
 
 impl PressEvent {
+    pub(crate) fn new(target: TestId) -> Self {
+        Self {
+            target,
+            propagation_stopped: false,
+        }
+    }
+
     /// Returns the test ID of the element that received the press.
     #[must_use]
     pub fn target(&self) -> &TestId {
