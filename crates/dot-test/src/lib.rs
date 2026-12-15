@@ -70,6 +70,14 @@ impl TestApp {
         );
     }
 
+    /// Asserts that no element with the given test identifier exists.
+    pub fn assert_not_exists(&self, test_id: &str) {
+        assert!(
+            self.root.find_by_test_id(test_id).is_none(),
+            "expected no element with test id {test_id:?} to exist"
+        );
+    }
+
     /// Asserts that an element has the expected node kind.
     pub fn assert_kind(&self, test_id: &str, expected_kind: &str) {
         let node = self
@@ -111,6 +119,7 @@ mod tests {
 
         app.assert_text("Continue");
         app.assert_exists("continue");
+        app.assert_not_exists("cancel");
         app.assert_kind("continue", "Button");
         app.assert_child_count("continue", 1);
     }
