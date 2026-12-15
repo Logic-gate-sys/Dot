@@ -960,7 +960,9 @@ mod tests {
     #[test]
     fn object_component_is_dropped_when_its_boundary_unmounts() {
         let mut runtime = ComponentRuntime::new();
-        runtime.commit(Node::component::<ObjectProfile>([])).unwrap();
+        runtime
+            .commit(Node::component::<ObjectProfile>([]))
+            .unwrap();
         let id = runtime.instances().next().unwrap().id();
         runtime
             .mount_object(
