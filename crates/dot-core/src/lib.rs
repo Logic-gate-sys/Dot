@@ -159,6 +159,33 @@ impl Node {
         }
     }
 
+    /// Returns the element type, or `None` for a text node.
+    #[must_use]
+    pub fn kind(&self) -> Option<&str> {
+        match self {
+            Self::Text(_) => None,
+            Self::Element { kind, .. } => Some(kind),
+        }
+    }
+
+    /// Returns the test identifier attached to this element, if any.
+    #[must_use]
+    pub fn test_id(&self) -> Option<&str> {
+        match self {
+            Self::Text(_) => None,
+            Self::Element { test_id, .. } => test_id.as_ref().map(TestId::as_str),
+        }
+    }
+
+    /// Returns this element's children, or an empty slice for a text node.
+    #[must_use]
+    pub fn children(&self) -> &[Node] {
+        match self {
+            Self::Text(_) => &[],
+            Self::Element { children, .. } => children,
+        }
+    }
+
     /// Attaches a test identifier to an element.
     #[must_use]
     pub fn with_test_id(self, id: impl Into<String>) -> Self {
@@ -363,6 +390,17 @@ mod tests {
         );
         assert!(tree.find_by_test_id("submit").is_some());
         assert!(tree.find_by_test_id("missing").is_none());
+    }
+
+    #[test]
+    fn node_exposes_kind_test_id_and_children_for_inspection() {
+        let node = Node::element("Button", [Node::text("Save")]).with_test_id("save");
+
+        assert_eq!(node.kind(), Some("Button"));
+        assert_eq!(node.test_id(), Some("save"));
+        assert_eq!(node.children().len(), 1);
+        assert_eq!(node.children()[0].kind(), None);
+        assert_eq!(node.children()[0].text_content(), "Save");
     }
 
     #[test]
