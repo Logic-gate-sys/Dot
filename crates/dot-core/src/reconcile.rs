@@ -26,11 +26,15 @@ pub struct NodePath(Vec<usize>);
 impl NodePath {
     /// Creates a path from child indices. The empty path identifies the root.
     #[must_use]
-    pub fn new(indices: impl Into<Vec<usize>>) -> Self { Self(indices.into()) }
+    pub fn new(indices: impl Into<Vec<usize>>) -> Self {
+        Self(indices.into())
+    }
 
     /// Returns the child indices from the root to this node.
     #[must_use]
-    pub fn as_slice(&self) -> &[usize] { &self.0 }
+    pub fn as_slice(&self) -> &[usize] {
+        &self.0
+    }
 
     fn child(&self, index: usize) -> Self {
         let mut path = self.0.clone();
@@ -50,15 +54,21 @@ pub struct ReconcileError {
 impl ReconcileError {
     /// Returns whether the invalid keys were found in the old or new snapshot.
     #[must_use]
-    pub fn side(&self) -> TreeSide { self.side }
+    pub fn side(&self) -> TreeSide {
+        self.side
+    }
 
     /// Returns the path to the parent whose direct children have duplicate keys.
     #[must_use]
-    pub fn parent_path(&self) -> &NodePath { &self.parent_path }
+    pub fn parent_path(&self) -> &NodePath {
+        &self.parent_path
+    }
 
     /// Returns all duplicate-key pairs found among that parent's children.
     #[must_use]
-    pub fn duplicates(&self) -> &[DuplicateKey] { &self.duplicates }
+    pub fn duplicates(&self) -> &[DuplicateKey] {
+        &self.duplicates
+    }
 }
 
 impl fmt::Display for ReconcileError {
@@ -85,16 +95,28 @@ pub enum ReconcileOperation {
     /// Remove the node at this location in the old snapshot.
     Remove { old_path: NodePath },
     /// Place a matched node at its new sibling position.
-    Move { old_path: NodePath, new_path: NodePath },
+    Move {
+        old_path: NodePath,
+        new_path: NodePath,
+    },
     /// Replace a node because its matched identity now has a different kind.
-    Replace { old_path: NodePath, new_path: NodePath },
+    Replace {
+        old_path: NodePath,
+        new_path: NodePath,
+    },
     /// Update the text value of a matched text node.
-    UpdateText { old_path: NodePath, new_path: NodePath },
+    UpdateText {
+        old_path: NodePath,
+        new_path: NodePath,
+    },
     /// Refresh a matched element's test ID or press handler.
     ///
     /// This operation is emitted only when one of those current element
     /// bindings differs between the two snapshots.
-    UpdateElement { old_path: NodePath, new_path: NodePath },
+    UpdateElement {
+        old_path: NodePath,
+        new_path: NodePath,
+    },
 }
 
 /// An immutable, deterministic set of changes between two node-tree snapshots.
@@ -113,11 +135,15 @@ impl ReconcilePlan {
 
     /// Returns operations in deterministic traversal order.
     #[must_use]
-    pub fn operations(&self) -> &[ReconcileOperation] { &self.operations }
+    pub fn operations(&self) -> &[ReconcileOperation] {
+        &self.operations
+    }
 
     /// Returns true when both snapshots produce no changes.
     #[must_use]
-    pub fn is_empty(&self) -> bool { self.operations.is_empty() }
+    pub fn is_empty(&self) -> bool {
+        self.operations.is_empty()
+    }
 }
 
 /// Builds a deterministic reconciliation plan for two node-tree snapshots.
@@ -131,7 +157,13 @@ pub fn reconcile(old: &Node, new: &Node) -> Result<ReconcilePlan, ReconcileError
     validate_tree(new, &NodePath::default(), TreeSide::New)?;
 
     let mut plan = ReconcilePlan::default();
-    diff_node(old, new, &NodePath::default(), &NodePath::default(), &mut plan.operations);
+    diff_node(
+        old,
+        new,
+        &NodePath::default(),
+        &NodePath::default(),
+        &mut plan.operations,
+    );
     Ok(plan)
 }
 
@@ -155,7 +187,11 @@ fn validate_tree(node: &Node, path: &NodePath, side: TreeSide) -> Result<(), Rec
     }
 
     if !duplicates.is_empty() {
-        return Err(ReconcileError { side, parent_path: path.clone(), duplicates });
+        return Err(ReconcileError {
+            side,
+            parent_path: path.clone(),
+            duplicates,
+        });
     }
 
     for (index, child) in children.iter().enumerate() {
@@ -175,7 +211,8 @@ fn diff_node(
         (Node::Text(old_text), Node::Text(new_text)) => {
             if old_text != new_text {
                 operations.push(ReconcileOperation::UpdateText {
-                    old_path: old_path.clone(), new_path: new_path.clone(),
+                    old_path: old_path.clone(),
+                    new_path: new_path.clone(),
                 });
             }
         }
@@ -197,13 +234,15 @@ fn diff_node(
         ) if old_kind == new_kind => {
             if old_test_id != new_test_id || !same_handler(old_handler, new_handler) {
                 operations.push(ReconcileOperation::UpdateElement {
-                    old_path: old_path.clone(), new_path: new_path.clone(),
+                    old_path: old_path.clone(),
+                    new_path: new_path.clone(),
                 });
             }
             diff_children(old_children, new_children, old_path, new_path, operations);
         }
         _ => operations.push(ReconcileOperation::Replace {
-            old_path: old_path.clone(), new_path: new_path.clone(),
+            old_path: old_path.clone(),
+            new_path: new_path.clone(),
         }),
     }
 }
@@ -223,10 +262,14 @@ fn diff_children(
     new_parent: &NodePath,
     operations: &mut Vec<ReconcileOperation>,
 ) {
-    let old_keyed: BTreeMap<&str, usize> = old_children.iter().enumerate()
+    let old_keyed: BTreeMap<&str, usize> = old_children
+        .iter()
+        .enumerate()
         .filter_map(|(index, child)| child.key().map(|key| (key, index)))
         .collect();
-    let old_unkeyed: Vec<usize> = old_children.iter().enumerate()
+    let old_unkeyed: Vec<usize> = old_children
+        .iter()
+        .enumerate()
         .filter_map(|(index, child)| child.key().is_none().then_some(index))
         .collect();
     let mut matched_old = vec![false; old_children.len()];
@@ -251,15 +294,24 @@ fn diff_children(
         let old_path = old_parent.child(old_index);
         if old_index != new_index {
             operations.push(ReconcileOperation::Move {
-                old_path: old_path.clone(), new_path: new_path.clone(),
+                old_path: old_path.clone(),
+                new_path: new_path.clone(),
             });
         }
-        diff_node(&old_children[old_index], new_child, &old_path, &new_path, operations);
+        diff_node(
+            &old_children[old_index],
+            new_child,
+            &old_path,
+            &new_path,
+            operations,
+        );
     }
 
     for (old_index, was_matched) in matched_old.into_iter().enumerate() {
         if !was_matched {
-            operations.push(ReconcileOperation::Remove { old_path: old_parent.child(old_index) });
+            operations.push(ReconcileOperation::Remove {
+                old_path: old_parent.child(old_index),
+            });
         }
     }
 }
@@ -269,7 +321,9 @@ mod tests {
     use super::{NodePath, ReconcileOperation as Op, ReconcilePlan, TreeSide, reconcile};
     use crate::Node;
 
-    fn path(indices: &[usize]) -> NodePath { NodePath::new(indices.to_vec()) }
+    fn path(indices: &[usize]) -> NodePath {
+        NodePath::new(indices.to_vec())
+    }
 
     #[test]
     fn keyed_insert_and_shift_are_reported_against_snapshots() {
