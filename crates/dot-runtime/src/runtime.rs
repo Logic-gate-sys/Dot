@@ -7,7 +7,7 @@ use super::{
 };
 use dot_core::{
     ComponentDefinition, ComponentTypeId, MatchedNodeKind, Node, NodePath, ReconcileError,
-    ReconcilePlan, reconcile,
+    reconcile,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
