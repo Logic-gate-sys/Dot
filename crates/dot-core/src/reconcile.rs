@@ -506,6 +506,7 @@ mod tests {
         let new = Node::element("Column", [Node::text("same")]);
         let plan = reconcile(&old, &new).unwrap();
         assert!(plan.is_empty());
+        assert_eq!(plan.matches().len(), 2);
     }
 
     #[test]
