@@ -1,7 +1,7 @@
 //! Component state, render, and object-mount errors.
 
-use std::fmt;
 use super::{ComponentInstanceId, StateSlotId};
+use std::fmt;
 
 /// Errors returned when accessing component-owned state.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
