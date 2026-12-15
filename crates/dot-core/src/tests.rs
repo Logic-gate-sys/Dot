@@ -1,6 +1,5 @@
 //! Unit tests for the public platform-independent core contracts.
 
-
 use super::{Node, Signal};
 use std::cell::Cell;
 use std::cell::RefCell;
