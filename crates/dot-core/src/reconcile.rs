@@ -43,6 +43,43 @@ impl NodePath {
     }
 }
 
+/// The kind of node retained by reconciliation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MatchedNodeKind {
+    /// A text node whose identity matched across snapshots.
+    Text,
+    /// An element node whose kind and identity matched across snapshots.
+    Element,
+}
+
+/// A node identity retained from the old snapshot into the new snapshot.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ReconcileMatch {
+    old_path: NodePath,
+    new_path: NodePath,
+    kind: MatchedNodeKind,
+}
+
+impl ReconcileMatch {
+    /// Returns the node's location in the old snapshot.
+    #[must_use]
+    pub fn old_path(&self) -> &NodePath {
+        &self.old_path
+    }
+
+    /// Returns the node's location in the new snapshot.
+    #[must_use]
+    pub fn new_path(&self) -> &NodePath {
+        &self.new_path
+    }
+
+    /// Returns whether the retained node is text or an element.
+    #[must_use]
+    pub fn kind(&self) -> MatchedNodeKind {
+        self.kind
+    }
+}
+
 /// A validation failure that prevents a deterministic reconciliation plan.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ReconcileError {
@@ -137,6 +174,7 @@ pub enum ReconcileOperation {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ReconcilePlan {
     operations: Vec<ReconcileOperation>,
+    matches: Vec<ReconcileMatch>,
 }
 
 impl ReconcilePlan {
@@ -151,6 +189,15 @@ impl ReconcilePlan {
     #[must_use]
     pub fn operations(&self) -> &[ReconcileOperation] {
         &self.operations
+    }
+
+    /// Returns every node retained between the old and new snapshots.
+    ///
+    /// This includes unchanged nodes and nodes that also have update or move
+    /// operations. Replaced nodes are not included.
+    #[must_use]
+    pub fn matches(&self) -> &[ReconcileMatch] {
+        &self.matches
     }
 
     /// Returns true when both snapshots produce no changes.
@@ -177,6 +224,7 @@ pub fn reconcile(old: &Node, new: &Node) -> Result<ReconcilePlan, ReconcileError
         &NodePath::default(),
         &NodePath::default(),
         &mut plan.operations,
+        &mut plan.matches,
     );
     Ok(plan)
 }
@@ -220,9 +268,15 @@ fn diff_node(
     old_path: &NodePath,
     new_path: &NodePath,
     operations: &mut Vec<ReconcileOperation>,
+    matches: &mut Vec<ReconcileMatch>,
 ) {
     match (old, new) {
         (Node::Text(old_text), Node::Text(new_text)) => {
+            matches.push(ReconcileMatch {
+                old_path: old_path.clone(),
+                new_path: new_path.clone(),
+                kind: MatchedNodeKind::Text,
+            });
             if old_text != new_text {
                 operations.push(ReconcileOperation::UpdateText {
                     old_path: old_path.clone(),
@@ -246,13 +300,25 @@ fn diff_node(
                 ..
             },
         ) if old_kind == new_kind => {
+            matches.push(ReconcileMatch {
+                old_path: old_path.clone(),
+                new_path: new_path.clone(),
+                kind: MatchedNodeKind::Element,
+            });
             if old_test_id != new_test_id || !same_handler(old_handler, new_handler) {
                 operations.push(ReconcileOperation::UpdateElement {
                     old_path: old_path.clone(),
                     new_path: new_path.clone(),
                 });
             }
-            diff_children(old_children, new_children, old_path, new_path, operations);
+            diff_children(
+                old_children,
+                new_children,
+                old_path,
+                new_path,
+                operations,
+                matches,
+            );
         }
         _ => operations.push(ReconcileOperation::Replace {
             old_path: old_path.clone(),
@@ -275,6 +341,7 @@ fn diff_children(
     old_parent: &NodePath,
     new_parent: &NodePath,
     operations: &mut Vec<ReconcileOperation>,
+    matches: &mut Vec<ReconcileMatch>,
 ) {
     let old_keyed: BTreeMap<&str, usize> = old_children
         .iter()
@@ -318,6 +385,7 @@ fn diff_children(
             &old_path,
             &new_path,
             operations,
+            matches,
         );
     }
 
