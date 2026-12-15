@@ -10,7 +10,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use dot_core::{
-    ComponentTypeId, MatchedNodeKind, Node, NodePath, ReconcileError, ReconcilePlan, reconcile,
+    ComponentDefinition, ComponentTypeId, MatchedNodeKind, Node, NodePath, ReconcileError,
+    ReconcilePlan, reconcile,
 };
 
 /// Runtime-allocated identity for one mounted component occurrence.
