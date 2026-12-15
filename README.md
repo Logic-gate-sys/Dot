@@ -4,7 +4,7 @@
 
 DOT aims to make native application development approachable without hiding Rust or forcing a single application architecture. The project is built around a small composable core, declarative UI authoring, a Cargo-native library ecosystem, flexible styling, and testing from day one.
 
-> Status: experimental foundation. The repository is at the beginning of implementation. The current code is a platform-independent runtime prototype; native rendering, Android/iOS lifecycle integration, packaging, and a stable UI macro are not yet implemented. Proposed APIs are not stable.
+> Status: experimental foundation. The current implementation is a platform-independent headless runtime prototype with reactive values, a node tree, press handlers, and interaction tests. Native rendering, Android/iOS lifecycle integration, packaging, the public UI macro, and the CLI are not implemented. APIs are not stable.
 
 ## Principles
 
@@ -17,20 +17,26 @@ DOT aims to make native application development approachable without hiding Rust
 - Testing from day one. Headless component tests and deterministic state/event tests shape the runtime API.
 - Agent-friendly, human-first. Predictable APIs, structured diagnostics, machine-readable documentation, and small examples help developers and coding agents.
 
-## Planned workspace
+## Current workspace
 
 | Crate | Responsibility |
 |---|---|
-| dot-core | Platform-independent UI model, state, events, and runtime primitives |
-| dot-macros | Declarative UI and style macros (planned) |
-| dot | Public facade and prelude (planned) |
-| dot-test | Headless testing utilities |
-| dot-cli | Project, build, check, test, and package workflows (planned) |
+| `dot-core` | Headless node tree, single-threaded signals, test IDs, and press dispatch |
+| `dot-test` | Headless mounting, tap simulation, and UI assertions |
+| `dot-macros` | Declarative UI and style macros (planned) |
+| `dot` | Public facade and prelude (planned) |
+| `dot-cli` | Project, build, check, test, and package workflows (planned) |
+
+Run the current counter example:
+
+```bash
+cargo run -p dot-test --example counter
+```
 
 ## Roadmap
 
 1. Establish the workspace, design constraints, CI, and baseline tests.
-2. Build a platform-independent headless component/runtime prototype.
+2. Complete a platform-independent headless component/runtime prototype.
 3. Prototype the declarative UI macro and diagnostics.
 4. Define theme tokens, reusable styles, variants, and utility syntax.
 5. Deliver a minimal native Android vertical slice, then validate iOS.
@@ -41,12 +47,10 @@ Native support will only be claimed after an emulator/device build has been demo
 
 ## Development
 
-Run formatting, linting, and tests with:
-
 ```bash
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-See CONTRIBUTING.md and the docs directory for architecture, testing, and roadmap decisions.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [docs](docs/) directory for architecture, testing, and roadmap decisions.
