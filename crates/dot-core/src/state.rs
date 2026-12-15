@@ -9,7 +9,7 @@ type Subscriber = Rc<dyn Fn()>;
 
 struct SignalInner<T> {
     value: RefCell<T>,
-    subscribers: RefCell<BTreeMap<u64, Subscriber>>,
+    subscribers: Rc<RefCell<BTreeMap<u64, Subscriber>>>,
     next_subscriber_id: Cell<u64>,
 }
 
@@ -43,7 +43,7 @@ impl<T> Signal<T> {
         Self {
             inner: Rc::new(SignalInner {
                 value: RefCell::new(value),
-                subscribers: RefCell::new(BTreeMap::new()),
+                subscribers: Rc::new(RefCell::new(BTreeMap::new())),
                 next_subscriber_id: Cell::new(0),
             }),
         }
@@ -78,11 +78,11 @@ impl<T> Signal<T> {
             .borrow_mut()
             .insert(id, Rc::new(callback));
 
-        let weak_inner: Weak<SignalInner<T>> = Rc::downgrade(&self.inner);
+        let weak_subscribers = Rc::downgrade(&self.inner.subscribers);
         Subscription {
             cleanup: Some(Box::new(move || {
-                if let Some(inner) = weak_inner.upgrade() {
-                    inner.subscribers.borrow_mut().remove(&id);
+                if let Some(subscribers) = weak_subscribers.upgrade() {
+                    subscribers.borrow_mut().remove(&id);
                 }
             })),
         }
