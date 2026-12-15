@@ -109,6 +109,17 @@ impl<T: Clone> Signal<T> {
     }
 }
 
+/// A duplicate stable key found among the children of one element.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DuplicateKey {
+    /// The duplicated key value.
+    pub key: String,
+    /// Index of the first child carrying this key.
+    pub first_index: usize,
+    /// Index of the later child carrying this key.
+    pub duplicate_index: usize,
+}
+
 /// A stable identifier useful for tests, accessibility, and automation.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct TestId(String);
@@ -250,6 +261,38 @@ impl Node {
             Self::Text(_) => &[],
             Self::Element { children, .. } => children,
         }
+    }
+
+    /// Finds duplicate keys among siblings throughout this subtree.
+    ///
+    /// Keys are scoped to one parent's direct children. Reusing a key in a
+    /// different branch is valid; repeating it among siblings is ambiguous
+    /// and is reported in child traversal order.
+    #[must_use]
+    pub fn duplicate_keys(&self) -> Vec<DuplicateKey> {
+        fn visit(node: &Node, duplicates: &mut Vec<DuplicateKey>) {
+            let children = node.children();
+            let mut first_indices = BTreeMap::<&str, usize>::new();
+
+            for (index, child) in children.iter().enumerate() {
+                if let Some(key) = child.key() {
+                    if let Some(first_index) = first_indices.get(key) {
+                        duplicates.push(DuplicateKey {
+                            key: key.to_owned(),
+                            first_index: *first_index,
+                            duplicate_index: index,
+                        });
+                    } else {
+                        first_indices.insert(key, index);
+                    }
+                }
+                visit(child, duplicates);
+            }
+        }
+
+        let mut duplicates = Vec::new();
+        visit(self, &mut duplicates);
+        duplicates
     }
 
     /// Attaches a test identifier to an element.
@@ -516,6 +559,44 @@ mod tests {
         let first = Node::element("Row", []).with_key("profile-row");
         let rebuilt = Node::element("Row", []).with_key("profile-row");
         assert_eq!(first.key(), rebuilt.key());
+    }
+
+    #[test]
+    fn duplicate_keys_are_reported_only_within_the_same_siblings() {
+        let tree = Node::element(
+            "Column",
+            [
+                Node::element("Row", []).with_key("item"),
+                Node::element(
+                    "Group",
+                    [Node::element("Row", []).with_key("item")],
+                ),
+                Node::element("Row", []).with_key("item"),
+            ],
+        );
+
+        assert_eq!(
+            tree.duplicate_keys(),
+            vec![super::DuplicateKey {
+                key: "item".to_owned(),
+                first_index: 0,
+                duplicate_index: 2,
+            }]
+        );
+    }
+
+    #[test]
+    fn duplicate_keys_can_be_empty() {
+        let tree = Node::element(
+            "Column",
+            [
+                Node::element("Row", []).with_key("first"),
+                Node::element("Row", []).with_key("second"),
+                Node::element("Text", []),
+            ],
+        );
+
+        assert!(tree.duplicate_keys().is_empty());
     }
 
     #[test]
