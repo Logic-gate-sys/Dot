@@ -17,7 +17,7 @@ The current prototype provides:
 
 - Cloneable single-threaded `Signal<T>` values with synchronous subscriber notifications.
 - Scoped subscriptions: dropping `Subscription` unregisters the callback.
-- A headless node tree with optional stable keys and test IDs.
+- A headless node tree with optional stable keys and test IDs.\n- Explicit user-component boundaries that can wrap zero, one, or multiple rendered host nodes.\n- Type-based component definitions via `ComponentDefinition`, and function-item definition markers via `Node::function_component`.\n- Component-aware reconciliation that retains same-definition boundaries across updates and keyed moves, and replaces a boundary when its definition type changes.
 - A pure keyed reconciler that compares old/new tree snapshots and returns explicit insert, remove, move, replace, text-update, and element-binding-update operations.
 - Structured reconciliation errors that identify duplicate sibling keys and the invalid parent path.
 - Press handlers that bubble from target to root.
@@ -27,13 +27,13 @@ The current prototype provides:
 - `TestApp::refresh_with_plan` to transactionally rebuild and inspect a reconciliation plan; invalid duplicate-key snapshots leave the previous tree mounted.
 - `TestApp::tap`, `refresh`, text/existence/kind/child-count assertions, and sibling-key uniqueness assertions.
 
-Stable keys participate in deterministic snapshot matching, but they do not preserve component state yet: there is no component-instance store or mount/update/unmount lifecycle. The harness does not render screenshots or launch native applications.
+Component boundaries are currently render-tree descriptions only. `Node::component` uses a type implementing `ComponentDefinition`; `Node::function_component` accepts a function item as a process-local definition marker and does not invoke it. Both produce the same boundary representation. The runtime does not yet instantiate components, own persistent state slots, invoke render functions, or run mount/update/unmount lifecycle. Stable keys and retained component matches are inputs for that future runtime, not instance storage. The harness does not render screenshots or launch native applications.
 
 ## Snapshot reconciliation
 
 Use `reconcile(old, new)` or `ReconcilePlan::between(old, new)` to compare two headless trees. The returned operations use paths anchored to the immutable old and new snapshots, so their meaning does not change as a renderer applies updates. The plan's `matches()` mapping includes every retained node, even when it has no update operation, and excludes replacements. Keyed children match by key within one parent; unkeyed children match by ordinal position among unkeyed siblings. Duplicate sibling keys in either tree are rejected.
 
-The public API is covered by integration tests in `crates/dot-core/tests/reconciliation.rs`. Unit tests cover insertion, removal, reordering, kind replacement, text updates, element binding changes, duplicate-key diagnostics, and cross-parent identity boundaries.
+The public API is covered by integration tests in `crates/dot-core/tests/reconciliation.rs`. Unit tests cover insertion, removal, reordering, kind replacement, text updates, element binding changes, duplicate-key diagnostics, and cross-parent identity boundaries. Component tests cover multi-node output, function-item/type-based definitions, retained component matches, keyed movement, and replacement on component type changes.
 
 ## Example
 
