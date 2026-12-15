@@ -15,7 +15,8 @@ mod tree;
 pub use event::{PressEvent, PressHandler};
 pub use identity::TestId;
 pub use reconcile::{
-    NodePath, ReconcileError, ReconcileOperation, ReconcilePlan, TreeSide, reconcile,
+    MatchedNodeKind, NodePath, ReconcileError, ReconcileMatch, ReconcileOperation,
+    ReconcilePlan, TreeSide, reconcile,
 };
 pub use state::{Signal, Subscription};
 pub use tree::{DuplicateKey, Node};
