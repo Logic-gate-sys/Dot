@@ -18,8 +18,7 @@ fn signal_notifies_subscribers_after_updates() {
     let count = Signal::new(0);
     let observed = Rc::new(Cell::new(0));
     let callback_observed = Rc::clone(&observed);
-    let _subscription =
-        count.subscribe(move || callback_observed.set(callback_observed.get() + 1));
+    let _subscription = count.subscribe(move || callback_observed.set(callback_observed.get() + 1));
 
     count.set(1);
     count.update(|value| *value += 1);
@@ -33,8 +32,7 @@ fn dropping_subscription_stops_notifications() {
     let count = Signal::new(0);
     let observed = Rc::new(Cell::new(0));
     let callback_observed = Rc::clone(&observed);
-    let subscription =
-        count.subscribe(move || callback_observed.set(callback_observed.get() + 1));
+    let subscription = count.subscribe(move || callback_observed.set(callback_observed.get() + 1));
 
     count.set(1);
     drop(subscription);
