@@ -5,8 +5,9 @@
 //! unambiguous for renderers and headless tests.
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
-use crate::{DuplicateKey, Node};
+use crate::{DuplicateKey, Node, PressHandler, TestId};
 
 /// Identifies which input snapshot contains a validation error.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -164,17 +165,39 @@ fn diff_node(
             }
         }
         (
-            Node::Element { kind: old_kind, children: old_children, .. },
-            Node::Element { kind: new_kind, children: new_children, .. },
+            Node::Element {
+                kind: old_kind,
+                test_id: old_test_id,
+                children: old_children,
+                on_press: old_handler,
+                ..
+            },
+            Node::Element {
+                kind: new_kind,
+                test_id: new_test_id,
+                children: new_children,
+                on_press: new_handler,
+                ..
+            },
         ) if old_kind == new_kind => {
-            operations.push(ReconcileOperation::UpdateElement {
-                old_path: old_path.clone(), new_path: new_path.clone(),
-            });
+            if old_test_id != new_test_id || !same_handler(old_handler, new_handler) {
+                operations.push(ReconcileOperation::UpdateElement {
+                    old_path: old_path.clone(), new_path: new_path.clone(),
+                });
+            }
             diff_children(old_children, new_children, old_path, new_path, operations);
         }
         _ => operations.push(ReconcileOperation::Replace {
             old_path: old_path.clone(), new_path: new_path.clone(),
         }),
+    }
+}
+
+fn same_handler(old: &Option<PressHandler>, new: &Option<PressHandler>) -> bool {
+    match (old, new) {
+        (None, None) => true,
+        (Some(old), Some(new)) => Rc::ptr_eq(old, new),
+        _ => false,
     }
 }
 
@@ -242,10 +265,8 @@ mod tests {
         ]);
         let plan = reconcile(&old, &new).unwrap();
         assert_eq!(plan.operations(), &[
-            Op::UpdateElement { old_path: path(&[]), new_path: path(&[]) },
             Op::Insert { new_path: path(&[0]) },
             Op::Move { old_path: path(&[0]), new_path: path(&[1]) },
-            Op::UpdateElement { old_path: path(&[0]), new_path: path(&[1]) },
         ]);
     }
 
