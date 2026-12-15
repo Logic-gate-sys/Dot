@@ -1,51 +1,72 @@
 # Decision: component instances and lifecycle ownership
 
-- Status: Accepted design constraint; implementation deferred until the component authoring model exists
+- Status: Accepted; initial headless instance store and commit lifecycle implemented
 - Date: 2026-12-15
-- Scope: future component runtime and retained state
+- Scope: component runtime, retained state, and lifecycle ordering
 
 ## Context
 
-The current `Node` is a rebuilt UI description. Its elements represent host-facing node kinds and may carry test IDs and event callbacks, but the model does not yet distinguish a user-defined component instance from a native host element. The keyed reconciler now returns both change operations and a complete old-to-new retained-node mapping.
+The current Node is a rebuilt UI description. Its host elements carry test IDs and event callbacks, while user-defined component boundaries are represented separately by Node::Component. The keyed reconciler returns deterministic change operations and a complete old-to-new retained-node mapping.
 
-Adding lifecycle callbacks or component state directly to `Node` would turn an ephemeral description into a persistent runtime object. Storing state by `NodePath` alone would also be incorrect: paths are snapshot-relative and change when keyed siblings move.
+Adding lifecycle callbacks or component state directly to Node would turn an ephemeral description into a persistent runtime object. Storing state by NodePath alone would also be incorrect: paths are snapshot-relative and change when keyed siblings move.
 
 ## Decision
 
-1. Keep `Node` as an immutable-style render description. Do not store component state, effect cleanup, or mount status in its variants.
-2. Component instances and their state slots belong to a runtime layer that depends on `dot-core`, not in `dot-core` itself.
-3. Do not treat every host element as a user component. The authoring model must first define what a component is and where its identity begins and ends.
-4. Use the reconciler's retained match mapping as the initial input for preserving instances across snapshots. A retained match preserves identity; a replacement, removal, or insertion does not.
-5. Do not use snapshot paths as persistent component IDs. The runtime must allocate stable instance IDs and update their current paths from retained matches.
-6. Keep lifecycle execution separate from diff calculation. Reconciliation describes what changed; the runtime commits the new tree and coordinates lifecycle effects.
+1. Keep Node as a render description. Do not store component state, effect cleanup, or mount status in its variants.
+2. Component instances and state slots belong to dot-runtime, which depends on dot-core. Core must not depend on the runtime.
+3. Use the reconciler's retained component matches as the input for preserving instances across snapshots. A retained match preserves identity; a replacement, removal, or reparenting does not.
+4. Allocate a runtime-owned ComponentInstanceId for each mounted component occurrence. NodePath is only the current location, never the persistent identity.
+5. Keep reconciliation pure. The runtime computes a plan first, then commits the new tree, instance map, and state ownership.
+6. Emit deterministic lifecycle records: unmount deepest-first, then mount/update in new-tree preorder.
+7. Keep state slots owned by component instance IDs. Removing an instance drops its stored values; a keyed move retains them.
 
-## Lifecycle expectations to validate
+## Implemented headless contract
 
-The first runtime prototype should test these expected semantics before making them a stable API:
+The dot-runtime crate currently provides:
 
-- Newly created component instances mount once.
-- Retained instances preserve their state across keyed moves and ordinary updates.
-- Replaced and removed instances release owned state and run cleanup exactly once.
-- A key reused under a different parent does not transfer an instance.
-- Parent/child mount and unmount ordering is deterministic and documented.
-- Failed reconciliation leaves the previous committed tree and instance store intact.
-- Tests run headlessly without requiring Android or iOS.
+- ComponentRuntime::commit for initial mount and subsequent snapshots.
+- ComponentInstanceId and ComponentInstance records with current snapshot paths.
+- StateSlotId and typed state, set_state, and state_or_insert_with operations.
+- LifecycleEvent::Mounted, Updated, and Unmounted records.
+- Retained instance identity across keyed sibling moves.
+- Replacement and reparenting semantics that do not transfer instance state.
+- Transactional behavior for reconciliation validation errors: the previous tree, instance map, and state slots remain intact.
+- Headless tests for mount order, update retention, keyed moves, type replacement, unmount order, state disposal, and rollback.
 
-The precise lifecycle callback API, state-slot model, effect scheduling, and commit rollback behavior remain open until a component definition model is available.
+Updated is a commit notification for a retained component in each successful new snapshot. The current runtime does not decide whether a component's render function should be invoked; render invocation and props are still open.
+
+## Lifecycle expectations and remaining work
+
+Validated in the headless prototype:
+
+- Newly encountered component boundaries receive new instance IDs.
+- Retained components preserve their IDs and state across keyed moves and updates.
+- Replaced, removed, and reparented components lose their old instance IDs and state.
+- State values are dropped when their owning component unmounts.
+- Mount/update order and child-before-parent unmount order are deterministic.
+- Failed duplicate-key validation leaves the previous committed snapshot and state intact.
+- Tests run without Android or iOS.
+
+Not implemented yet:
+
+- User-defined effect cleanup callbacks and effect scheduling.
+- Construction/update/disposal of object-oriented component values.
+- Function-component invocation and props/context passing.
+- Automatic reactive invalidation, batching, or scheduling.
+- Renderer/native lifecycle integration.
 
 ## Package boundary
 
-Keep the current contracts and matcher in `dot-core`. Introduce a separate runtime crate only when it contains the actual component-instance and commit implementation; do not create an empty placeholder crate. The runtime may depend on `dot-core`, but core must never depend on the runtime. The public facade can later re-export the recommended APIs.
+dot-core owns pure node descriptions, key validation, and deterministic reconciliation. dot-runtime owns component instance identity, state slots, and headless commit lifecycle. The runtime may depend on dot-core, but core must never depend on the runtime. Authoring syntax and macros translate developer-facing code into the component contract; they do not own persistent state.
 
 ## Alternatives considered
 
-- **Store state on `Node`:** rejected because every render creates a new description and native host nodes are not synonymous with user components.
-- **Use `NodePath` as the instance ID:** rejected because keyed moves and sibling insertions change paths without changing logical identity.
-- **Implement lifecycle inside reconciliation:** rejected because pure matching should remain deterministic, headless, and side-effect free.
-- **Create a runtime crate immediately with no component model:** rejected because its API and ownership boundary would be speculative.
+- **Store state on Node:** rejected because each render creates a new description and host elements are not user component boundaries.
+- **Use NodePath as the instance ID:** rejected because keyed moves and sibling insertions change paths without changing logical identity.
+- **Implement lifecycle inside reconciliation:** rejected because pure matching must remain deterministic and side-effect free.
+- **Treat sibling keys as global IDs:** rejected because keys are scoped to one parent's direct children.
+- **Create a runtime crate before the component model exists:** rejected; the crate was added only after component boundaries and a tested commit contract existed.
 
 ## Consequences
 
-- The reconciler now exposes retained old-to-new matches so a future runtime can preserve identity without interpreting operation order.
-- Component-instance storage remains a roadmap item until component boundaries and state ownership are specified.
-- The runtime can evolve independently from native rendering and optional integrations.
+The first runtime layer is useful for headless identity and state-retention tests, but it is not yet a complete UI execution runtime. Props, render invocation, effects, reactive scheduling, and native integration remain separate milestones.
