@@ -1,6 +1,6 @@
 # Decision: component authoring model and identity
 
-- Status: Accepted design direction; concrete API remains a prototype
+- Status: Accepted design direction; component boundary and identity prototype implemented
 - Date: 2026-12-15
 - Scope: component authoring, component boundaries, and identity passed to the future runtime
 
@@ -43,7 +43,7 @@ A component boundary wraps its rendered output as a subtree. It is not a native 
 ### 4. Keep runtime ownership above core
 
 - `dot-core` remains the owner of pure tree, key validation, and deterministic reconciliation contracts.
-- The future runtime owns component definitions/instances, state slots, render invocation, commit, and lifecycle scheduling.
+- dot-runtime owns component instance IDs, typed state slots, headless commits, and lifecycle records. Render invocation, props/context, effect scheduling, and native rendering remain future work.
 - The runtime may depend on `dot-core`; core must not depend on the runtime.
 - Authoring syntax and macros translate user code into the shared component contract. They do not own persistent state.
 - Do not create a runtime crate until it contains a working component-instance store and headless commit path.
@@ -86,4 +86,4 @@ Prefer ordinary Rust traits, functions, and types over a custom package manager 
 
 ## Consequences
 
-The next implementation milestone is a small intermediate component-tree prototype and a shared definition contract, followed by a separate runtime instance store. The existing host-node reconciler remains useful but must not be assumed to fully reconcile component boundaries until the prototype adds and tests that behavior.
+The component-tree boundary and definition identity prototype now exists in dot-core, and dot-runtime consumes retained component matches to preserve runtime instance IDs and typed state slots across commits. The prototype deliberately stops short of invoking component functions or constructing object component values; those APIs require a separate props/context and render-error design before stabilization.
