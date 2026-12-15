@@ -555,7 +555,9 @@ mod tests {
             .unwrap();
         let old_id = runtime.instances().next().unwrap().id();
         let slot = StateSlotId::new(0);
-        runtime.set_state(old_id, slot, String::from("left-state")).unwrap();
+        runtime
+            .set_state(old_id, slot, String::from("left-state"))
+            .unwrap();
 
         let commit = runtime
             .commit(Node::element(
