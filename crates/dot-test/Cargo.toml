@@ -1,0 +1,14 @@
+[package]
+name = "dot-test"
+description = "Headless testing utilities for DOT applications"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
+dot-core = { path = "../dot-core" }
+
+[lints]
+workspace = true
