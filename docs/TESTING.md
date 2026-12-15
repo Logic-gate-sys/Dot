@@ -30,7 +30,7 @@ Stable keys participate in deterministic snapshot matching, but they do not pres
 
 ## Snapshot reconciliation
 
-Use `reconcile(old, new)` or `ReconcilePlan::between(old, new)` to compare two headless trees. The returned operations use paths anchored to the immutable old and new snapshots, so their meaning does not change as a renderer applies updates. Keyed children match by key within one parent; unkeyed children match by ordinal position among unkeyed siblings. Duplicate sibling keys in either tree are rejected.
+Use `reconcile(old, new)` or `ReconcilePlan::between(old, new)` to compare two headless trees. The returned operations use paths anchored to the immutable old and new snapshots, so their meaning does not change as a renderer applies updates. The plan's `matches()` mapping includes every retained node, even when it has no update operation, and excludes replacements. Keyed children match by key within one parent; unkeyed children match by ordinal position among unkeyed siblings. Duplicate sibling keys in either tree are rejected.
 
 The public API is covered by integration tests in `crates/dot-core/tests/reconciliation.rs`. Unit tests cover insertion, removal, reordering, kind replacement, text updates, element binding changes, duplicate-key diagnostics, and cross-parent identity boundaries.
 
