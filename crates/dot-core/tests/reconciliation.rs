@@ -66,10 +66,13 @@ fn public_component_api_keeps_definition_identity_separate_from_name_and_key() {
     ])
     .with_key("user-card");
 
-    let functional = Node::function_component(profile_component, [
-        Node::element("Label", [Node::text("Grace")]),
-        Node::element("Button", [Node::text("Open")]),
-    ])
+    let functional = Node::function_component(
+        profile_component,
+        [
+            Node::element("Label", [Node::text("Grace")]),
+            Node::element("Button", [Node::text("Open")]),
+        ],
+    )
     .with_key("profile");
 
     assert_eq!(typed.component_name(), Some("UserCard"));
