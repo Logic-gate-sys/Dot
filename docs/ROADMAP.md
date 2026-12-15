@@ -25,7 +25,18 @@ Milestones are complete only when acceptance criteria are demonstrated in code a
 
 ## M2 — UI authoring and styling
 
-- [ ] Prototype a declarative view macro.
+### Component authoring
+
+- [x] Record the component authoring and identity design direction ([ADR 0003](decisions/0003-component-authoring-and-identity.md)).
+- [ ] Prototype a component boundary that can wrap multiple host nodes.
+- [ ] Define one shared component contract for function and type-based components.
+- [ ] Prototype stable component type identity and runtime-allocated instance identity.
+- [ ] Test keyed moves, type replacement, parent-scoped keys, and lifecycle cleanup headlessly.
+- [ ] Define props update and render-error behavior before stabilizing the API.
+- [ ] Prototype a declarative view macro after the component contract is validated.
+
+### Styling and tooling
+
 - [ ] Evaluate diagnostics and IDE support.
 - [ ] Define theme tokens, utility classes, reusable styles, and variants.
 - [ ] Specify and test style precedence.
