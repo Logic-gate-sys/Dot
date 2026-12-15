@@ -12,10 +12,12 @@ Milestones are complete only when acceptance criteria are demonstrated in code a
 
 ## M1 — Headless runtime
 
-- [ ] Define component identity and lifecycle.
+- [x] Add explicit stable node keys (identity metadata only).
+- [ ] Define component reconciliation and mount/update/unmount lifecycle.
 - [x] Add a basic press event model and test-ID dispatch.
+- [x] Add target-to-root press bubbling and propagation stopping.
 - [x] Add headless interaction tests that rebuild and inspect the UI tree.
-- [ ] Define reactive scheduling and subscription semantics beyond the current synchronous signal prototype.
+- [ ] Define reactive subscriptions, batching, and scheduling beyond synchronous signals.
 - [ ] Expand selectors and property/accessibility assertions.
 - [x] Add a runnable counter example.
 
