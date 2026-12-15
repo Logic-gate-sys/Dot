@@ -7,16 +7,17 @@ Milestones are complete only when acceptance criteria are demonstrated in code a
 - [x] Establish a Cargo workspace.
 - [x] Add a minimal platform-independent core crate.
 - [x] Add a headless test harness for tree inspection.
-- [ ] Add CI for formatting, linting, and tests.
-- [ ] Validate the workspace with a Rust toolchain.
+- [x] Add CI for formatting, linting, and tests.
+- [ ] Validate the current workspace with a successful Rust toolchain run.
 
 ## M1 — Headless runtime
 
 - [ ] Define component identity and lifecycle.
-- [ ] Add a deterministic event model and interaction dispatch.
-- [ ] Add reactive update scheduling and subscription semantics.
+- [x] Add a basic press event model and test-ID dispatch.
+- [x] Add headless interaction tests that rebuild and inspect the UI tree.
+- [ ] Define reactive scheduling and subscription semantics beyond the current synchronous signal prototype.
 - [ ] Expand selectors and property/accessibility assertions.
-- [ ] Add examples that compile and run in CI.
+- [x] Add a runnable counter example.
 
 ## M2 — UI authoring and styling
 
