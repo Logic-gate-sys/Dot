@@ -18,13 +18,21 @@ The current prototype provides:
 - Cloneable single-threaded `Signal<T>` values with synchronous subscriber notifications.
 - Scoped subscriptions: dropping `Subscription` unregisters the callback.
 - A headless node tree with optional stable keys and test IDs.
+- A pure keyed reconciler that compares old/new tree snapshots and returns explicit insert, remove, move, replace, text-update, and element-binding-update operations.
+- Structured reconciliation errors that identify duplicate sibling keys and the invalid parent path.
 - Press handlers that bubble from target to root.
 - `PressEvent::stop_propagation` to stop ancestor handlers.
 - `TestApp::mount` for static trees and `mount_with` for rebuildable UI.
 - `TestApp::refresh` to rebuild after state changes made outside an interaction.
 - `TestApp::tap`, `refresh`, text/existence/kind/child-count assertions, and sibling-key uniqueness assertions.
 
-Stable keys are metadata only at this stage; they do not preserve component state because reconciliation and lifecycle are not implemented. The harness does not render screenshots or launch native applications.
+Stable keys participate in deterministic snapshot matching, but they do not preserve component state yet: there is no component-instance store or mount/update/unmount lifecycle. The harness does not render screenshots or launch native applications.
+
+## Snapshot reconciliation
+
+Use `reconcile(old, new)` or `ReconcilePlan::between(old, new)` to compare two headless trees. The returned operations use paths anchored to the immutable old and new snapshots, so their meaning does not change as a renderer applies updates. Keyed children match by key within one parent; unkeyed children match by ordinal position among unkeyed siblings. Duplicate sibling keys in either tree are rejected.
+
+The public API is covered by integration tests in `crates/dot-core/tests/reconciliation.rs`. Unit tests cover insertion, removal, reordering, kind replacement, text updates, element binding changes, duplicate-key diagnostics, and cross-parent identity boundaries.
 
 ## Example
 
@@ -68,4 +76,4 @@ Tests should be deterministic, avoid wall-clock sleeps, and expose clear failure
 
 ## Stable key validation
 
-`TestApp::assert_no_duplicate_keys` checks that keyed siblings are unambiguous throughout the tree. Key uniqueness is checked per parent, not globally: separate branches may reuse a key. This catches ambiguous identity declarations before keyed reconciliation is implemented; it does not imply that reconciliation or lifecycle retention exists.
+`TestApp::assert_no_duplicate_keys` checks that keyed siblings are unambiguous throughout the tree. Key uniqueness is checked per parent, not globally: separate branches may reuse a key. This catches ambiguous identity declarations before matching. The `reconcile` API also validates both complete snapshots and returns a structured error instead of producing an ambiguous plan. Matching is not lifecycle retention: applying plans and preserving component instances remain future runtime work.
