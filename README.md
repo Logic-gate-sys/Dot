@@ -21,7 +21,8 @@ DOT aims to make native application development approachable without hiding Rust
 
 | Crate | Responsibility |
 |---|---|
-| `dot-core` | Modular headless tree, component identity boundaries, signals, test IDs, press dispatch, and keyed reconciliation |\n| `dot-runtime` | Headless component instance identity, typed state slots, and lifecycle commits |
+| `dot-core` | Modular headless tree, component identity boundaries, signals, test IDs, press dispatch, and keyed reconciliation |
+| `dot-runtime` | Headless component instance identity, typed state slots, and lifecycle commits |
 | `dot-test` | Headless mounting, tap simulation, and UI assertions |
 | `dot-macros` | Declarative UI and style macros (planned) |
 | `dot` | Public facade and prelude (planned) |
