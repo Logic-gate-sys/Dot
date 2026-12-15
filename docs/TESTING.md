@@ -27,7 +27,7 @@ The current prototype provides:
 - `TestApp::refresh_with_plan` to transactionally rebuild and inspect a reconciliation plan; invalid duplicate-key snapshots leave the previous tree mounted.
 - `TestApp::tap`, `refresh`, text/existence/kind/child-count assertions, and sibling-key uniqueness assertions.
 
-Component boundaries are currently render-tree descriptions only. `Node::component` uses a type implementing `ComponentDefinition`; `Node::function_component` accepts a function item as a process-local definition marker and does not invoke it. Both produce the same boundary representation. The runtime does not yet instantiate components, own persistent state slots, invoke render functions, or run mount/update/unmount lifecycle. Stable keys and retained component matches are inputs for that future runtime, not instance storage. The harness does not render screenshots or launch native applications.
+Component boundaries are render-tree descriptions; `Node::component` uses a type implementing `ComponentDefinition`, while `Node::function_component` accepts a function item as a process-local definition marker and does not invoke it. Both produce the same boundary representation. `dot-runtime` now allocates persistent instance IDs, preserves them through retained keyed moves, stores typed state slots, and emits deterministic lifecycle records. It does not yet invoke render functions, construct object component values, execute effect cleanup callbacks, or integrate with native rendering. The harness does not render screenshots or launch native applications.
 
 ## Snapshot reconciliation
 
@@ -77,4 +77,4 @@ Tests should be deterministic, avoid wall-clock sleeps, and expose clear failure
 
 ## Stable key validation
 
-`TestApp::assert_no_duplicate_keys` checks that keyed siblings are unambiguous throughout the tree. Key uniqueness is checked per parent, not globally: separate branches may reuse a key. This catches ambiguous identity declarations before matching. The `reconcile` API also validates both complete snapshots and returns a structured error instead of producing an ambiguous plan. Matching is not lifecycle retention: applying plans and preserving component instances remain future runtime work.
+`TestApp::assert_no_duplicate_keys` checks that keyed siblings are unambiguous throughout the tree. Key uniqueness is checked per parent, not globally: separate branches may reuse a key. This catches ambiguous identity declarations before matching. The `reconcile` API also validates both complete snapshots and returns a structured error instead of producing an ambiguous plan. The runtime consumes retained matches to preserve component instances; it does not put instance state into Node or NodePath.
