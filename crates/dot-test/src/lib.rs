@@ -33,6 +33,14 @@ impl TestApp {
         &self.root
     }
 
+    /// Rebuilds the mounted tree using its original render function.
+    ///
+    /// Call this after changing state outside an interaction when a test needs
+    /// to observe the newly rendered result.
+    pub fn refresh(&mut self) {
+        self.root = (self.render)();
+    }
+
     /// Dispatches a press to an element and refreshes the tree after success.
     ///
     /// Returns false when no matching element has a press handler.
@@ -41,7 +49,7 @@ impl TestApp {
             return false;
         }
 
-        self.root = (self.render)();
+        self.refresh();
         true
     }
 
@@ -130,6 +138,20 @@ mod tests {
         assert!(app.tap("increment"));
         app.assert_text("Count: 2");
         assert!(!app.tap("unknown"));
+    }
+
+    #[test]
+    fn refresh_rebuilds_after_external_state_changes() {
+        let count = Signal::new(0);
+        let render_count = count.clone();
+        let mut app = TestApp::mount_with(move || {
+            Node::element("Column", [Node::text(format!("Count: {}", render_count.get()))])
+        });
+
+        app.assert_text("Count: 0");
+        count.set(7);
+        app.refresh();
+        app.assert_text("Count: 7");
     }
 
     #[test]
