@@ -15,7 +15,7 @@ Milestones are complete only when acceptance criteria are demonstrated in code a
 - [x] Add explicit stable node keys (identity metadata only).
 - [x] Validate sibling-key uniqueness before reconciliation.
 - [x] Implement the keyed tree matcher described in [ADR 0001](decisions/0001-keyed-reconciliation.md), including snapshot paths and duplicate-key errors.
-- [ ] Define component-instance storage and mount/update/unmount lifecycle separately from tree descriptions ([ADR 0002](decisions/0002-component-instance-lifecycle.md)).
+- [x] Define component-instance storage and headless mount/update/unmount commit lifecycle separately from tree descriptions ([ADR 0002](decisions/0002-component-instance-lifecycle.md)).
 - [x] Add a basic press event model and test-ID dispatch.
 - [x] Add target-to-root press bubbling and propagation stopping.
 - [x] Add headless interaction tests that rebuild and inspect the UI tree.
