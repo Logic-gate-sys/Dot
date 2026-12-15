@@ -2,7 +2,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
 
 /// A callback registered to observe changes to a signal.
 type Subscriber = Rc<dyn Fn()>;
