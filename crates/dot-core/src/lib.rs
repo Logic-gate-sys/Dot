@@ -74,6 +74,7 @@ pub enum Node {
         test_id: Option<TestId>,
         /// Child nodes in display order.
         children: Vec<Node>,
+        /// Callback invoked when a press is dispatched to this element.
         on_press: Option<Rc<dyn Fn()>>,
     },
 }
@@ -176,16 +177,17 @@ impl Node {
                 on_press,
                 ..
             } => {
-                if test_id
+                let handler = test_id
                     .as_ref()
-                    .is_some_and(|candidate| candidate.as_str() == id)
-                {
-                    if let Some(handler) = on_press {
-                        let handler = Rc::clone(handler);
-                        handler();
-                        return true;
-                    }
+                    .filter(|candidate| candidate.as_str() == id)
+                    .and_then(|_| on_press.as_ref())
+                    .map(Rc::clone);
+
+                if let Some(handler) = handler {
+                    handler();
+                    return true;
                 }
+
                 children.iter().any(|child| child.press_by_test_id(id))
             }
         }
