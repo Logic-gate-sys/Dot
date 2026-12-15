@@ -19,6 +19,8 @@ The current prototype provides:
 - Scoped subscriptions: dropping `Subscription` unregisters the callback.
 - A headless node tree with optional stable keys and test IDs.
 - Explicit user-component boundaries that can wrap zero, one, or multiple rendered host nodes.
+- A separate dot-runtime crate with runtime-allocated component instance IDs, typed state slots, and deterministic mount/update/unmount commit records.
+- Transactional headless commits: duplicate-key validation failures preserve the previously committed tree, instances, and state.
 - Type-based component definitions via `ComponentDefinition`, and function-item definition markers via `Node::function_component`.
 - Component-aware reconciliation that retains same-definition boundaries across updates and keyed moves, and replaces a boundary when its definition type changes.
 - A pure keyed reconciler that compares old/new tree snapshots and returns explicit insert, remove, move, replace, text-update, and element-binding-update operations.
@@ -36,7 +38,7 @@ Component boundaries are render-tree descriptions; `Node::component` uses a type
 
 Use `reconcile(old, new)` or `ReconcilePlan::between(old, new)` to compare two headless trees. The returned operations use paths anchored to the immutable old and new snapshots, so their meaning does not change as a renderer applies updates. The plan's `matches()` mapping includes every retained node, even when it has no update operation, and excludes replacements. Keyed children match by key within one parent; unkeyed children match by ordinal position among unkeyed siblings. Duplicate sibling keys in either tree are rejected.
 
-The public API is covered by integration tests in `crates/dot-core/tests/reconciliation.rs`. Unit tests cover insertion, removal, reordering, kind replacement, text updates, element binding changes, duplicate-key diagnostics, and cross-parent identity boundaries. Component tests cover multi-node output, function-item/type-based definitions, retained component matches, keyed movement, and replacement on component type changes.
+The public core API is covered by integration tests in `crates/dot-core/tests/reconciliation.rs`. Unit tests cover insertion, removal, reordering, kind replacement, text updates, element binding changes, duplicate-key diagnostics, and cross-parent identity boundaries. Component tests cover multi-node output, function-item/type-based definitions, retained component matches, keyed movement, and replacement on component type changes. Runtime tests cover state retention, state disposal, reparenting, lifecycle order, and rollback.
 
 ## Example
 
