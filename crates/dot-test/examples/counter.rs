@@ -1,3 +1,5 @@
+//! Runs a small counter through the headless DOT test harness.
+
 use dot_core::{Node, Signal};
 use dot_test::TestApp;
 
