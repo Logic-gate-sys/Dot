@@ -50,6 +50,18 @@ impl ComponentRuntime {
         self.instances.get(&id)
     }
 
+    /// Looks up a mounted component by its path in the current committed tree.
+    ///
+    /// Paths are snapshot-relative and may change after a keyed sibling move.
+    /// Use the returned instance ID, rather than retaining a path, when tracking
+    /// a component across commits.
+    #[must_use]
+    pub fn instance_at_path(&self, path: &NodePath) -> Option<&ComponentInstance> {
+        self.instances
+            .values()
+            .find(|instance| instance.path == *path)
+    }
+
     /// Commits a new rendered tree and updates component identity/state ownership.
     ///
     /// Retained component definitions preserve their instance IDs and state,
