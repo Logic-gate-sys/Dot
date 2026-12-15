@@ -1,6 +1,6 @@
 //! Headless testing helpers for DOT UI trees.
 
-use dot_core::Node;
+use dot_core::{Node, ReconcileError, ReconcilePlan, reconcile};
 
 /// A mounted headless UI tree used by component tests.
 pub struct TestApp {
@@ -39,6 +39,17 @@ impl TestApp {
     /// to observe the newly rendered result.
     pub fn refresh(&mut self) {
         self.root = (self.render)();
+    }
+
+    /// Rebuilds the tree and returns its reconciliation plan.
+    ///
+    /// If either snapshot contains duplicate sibling keys, the error is
+    /// returned and the previously mounted tree remains unchanged.
+    pub fn refresh_with_plan(&mut self) -> Result<ReconcilePlan, ReconcileError> {
+        let next = (self.render)();
+        let plan = reconcile(&self.root, &next)?;
+        self.root = next;
+        Ok(plan)
     }
 
     /// Dispatches a press to an element and refreshes the tree after success.
@@ -117,7 +128,9 @@ impl TestApp {
 #[cfg(test)]
 mod tests {
     use super::TestApp;
-    use dot_core::{Node, Signal};
+    use dot_core::{Node, ReconcileOperation, Signal};
+    use std::cell::Cell;
+    use std::rc::Rc;
 
     #[test]
     fn test_app_can_assert_text_and_elements() {
@@ -169,6 +182,50 @@ mod tests {
         assert!(app.tap("increment"));
         app.assert_text("Count: 2");
         assert!(!app.tap("unknown"));
+    }
+
+    #[test]
+    fn refresh_with_plan_reports_text_changes() {
+        let count = Signal::new(0);
+        let render_count = count.clone();
+        let mut app = TestApp::mount_with(move || {
+            Node::element(
+                "Column",
+                [Node::text(format!("Count: {}", render_count.get()))],
+            )
+        });
+
+        count.set(1);
+        let plan = app.refresh_with_plan().unwrap();
+
+        assert!(plan.operations().iter().any(|operation| matches!(
+            operation,
+            ReconcileOperation::UpdateText { .. }
+        )));
+        app.assert_text("Count: 1");
+    }
+
+    #[test]
+    fn refresh_with_invalid_keys_keeps_the_previous_tree_mounted() {
+        let invalid = Rc::new(Cell::new(false));
+        let render_invalid = Rc::clone(&invalid);
+        let mut app = TestApp::mount_with(move || {
+            if render_invalid.get() {
+                Node::element(
+                    "Column",
+                    [
+                        Node::element("Row", []).with_key("duplicate"),
+                        Node::element("Row", []).with_key("duplicate"),
+                    ],
+                )
+            } else {
+                Node::element("Column", [Node::text("valid snapshot")])
+            }
+        });
+
+        invalid.set(true);
+        assert!(app.refresh_with_plan().is_err());
+        app.assert_text("valid snapshot");
     }
 
     #[test]
