@@ -1,8 +1,8 @@
 //! Object-oriented component contract.
 
-use std::any::Any;
 use super::{ComponentContext, ComponentRenderError};
 use dot_core::Node;
+use std::any::Any;
 
 /// A component implementation whose value is owned by the runtime.
 ///
@@ -17,4 +17,3 @@ pub trait ObjectComponent: Any {
     #[doc(hidden)]
     fn as_any_mut(&mut self) -> &mut dyn Any;
 }
-
