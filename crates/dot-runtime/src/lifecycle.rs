@@ -1,6 +1,6 @@
 //! Lifecycle notifications and commit results.
 
-use super::{ComponentInstanceId};
+use super::ComponentInstanceId;
 use dot_core::{NodePath, ReconcilePlan};
 
 /// A lifecycle notification produced by a successful tree commit.
@@ -54,4 +54,3 @@ impl ComponentCommit {
         &self.events
     }
 }
-
