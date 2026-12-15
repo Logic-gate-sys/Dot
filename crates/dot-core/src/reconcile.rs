@@ -338,6 +338,48 @@ mod tests {
     }
 
     #[test]
+    fn changed_test_id_emits_element_update() {
+        let old = Node::element("Button", []).with_test_id("before");
+        let new = Node::element("Button", []).with_test_id("after");
+        let plan = reconcile(&old, &new).unwrap();
+        assert!(plan.operations().contains(&Op::UpdateElement {
+            old_path: path(&[]), new_path: path(&[]),
+        }));
+    }
+
+    #[test]
+    fn replacing_press_handler_emits_element_update() {
+        let old = Node::element("Button", []).on_press(|_| {});
+        let new = Node::element("Button", []).on_press(|_| {});
+        let plan = reconcile(&old, &new).unwrap();
+        assert!(plan.operations().contains(&Op::UpdateElement {
+            old_path: path(&[]), new_path: path(&[]),
+        }));
+    }
+
+    #[test]
+    fn cloning_a_tree_preserves_press_handler_identity() {
+        let original = Node::element("Button", []).on_press(|_| {});
+        let cloned = original.clone();
+        let plan = reconcile(&original, &cloned).unwrap();
+        assert!(plan.is_empty());
+    }
+
+    #[test]
+    fn duplicate_keys_in_old_tree_are_reported_with_nested_parent_path() {
+        let old = Node::element("Column", [
+            Node::element("Group", [
+                Node::element("Row", []).with_key("same"),
+                Node::element("Row", []).with_key("same"),
+            ]),
+        ]);
+        let new = Node::element("Column", []);
+        let error = reconcile(&old, &new).unwrap_err();
+        assert_eq!(error.side(), TreeSide::Old);
+        assert_eq!(error.parent_path().as_slice(), &[0]);
+    }
+
+    #[test]
     fn matching_key_does_not_transfer_identity_across_parents() {
         let old = Node::element("Root", [
             Node::element("Group", [Node::element("Row", []).with_key("item")]).with_key("left"),
