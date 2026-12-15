@@ -2,10 +2,7 @@ use dot_core::{ComponentDefinition, Node};
 use dot_runtime::{ComponentContext, ComponentRuntime, ObjectComponent};
 use std::any::Any;
 
-fn function_card(
-    props: &String,
-    _context: &mut ComponentContext<'_>,
-) -> Result<Node, String> {
+fn function_card(props: &String, _context: &mut ComponentContext<'_>) -> Result<Node, String> {
     Ok(Node::element(
         "Card",
         [Node::text(props.clone()), Node::text("!")],
@@ -39,7 +36,9 @@ impl ObjectComponent for ObjectCard {
 #[test]
 fn function_boundary_preserves_component_identity_around_host_output() {
     let mut runtime = ComponentRuntime::new();
-    runtime.commit(Node::function_component(function_card, [])).unwrap();
+    runtime
+        .commit(Node::function_component(function_card, []))
+        .unwrap();
     let instance_id = runtime.instances().next().unwrap().id();
 
     let boundary = runtime
@@ -59,12 +58,19 @@ fn object_boundary_preserves_instance_around_host_output() {
     let mut runtime = ComponentRuntime::new();
     runtime.commit(Node::component::<ObjectCard>([])).unwrap();
     let instance_id = runtime.instances().next().unwrap().id();
-    runtime.mount_object(instance_id, ObjectCard {
-        title: String::from("Before"),
-    }).unwrap();
+    runtime
+        .mount_object(
+            instance_id,
+            ObjectCard {
+                title: String::from("Before"),
+            },
+        )
+        .unwrap();
 
     runtime.object_mut::<ObjectCard>(instance_id).unwrap().title = String::from("After");
-    let boundary = runtime.render_object_boundary::<ObjectCard>(instance_id).unwrap();
+    let boundary = runtime
+        .render_object_boundary::<ObjectCard>(instance_id)
+        .unwrap();
 
     assert_eq!(boundary.text_content(), "After!");
     assert_eq!(boundary.children().len(), 1);
