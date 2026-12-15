@@ -20,9 +20,7 @@ pub use runtime::ComponentRuntime;
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        ComponentInstanceId, ComponentRuntime, LifecycleEvent, StateError, StateSlotId,
-    };
+    use super::{ComponentInstanceId, ComponentRuntime, LifecycleEvent, StateError, StateSlotId};
     use dot_core::{ComponentDefinition, Node, NodePath, ReconcileOperation};
     use std::cell::Cell;
     use std::rc::Rc;
