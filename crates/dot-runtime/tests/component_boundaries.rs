@@ -46,7 +46,11 @@ fn function_boundary_preserves_component_identity_around_host_output() {
     let instance_id = runtime.instances().next().unwrap().id();
 
     let boundary = runtime
-        .render_function_boundary(instance_id, function_card, &CardProps(String::from("Hello")))
+        .render_function_boundary(
+            instance_id,
+            function_card,
+            &CardProps(String::from("Hello")),
+        )
         .unwrap();
 
     assert_eq!(boundary.text_content(), "Hello!");
