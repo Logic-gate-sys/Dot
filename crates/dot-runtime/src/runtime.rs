@@ -2,11 +2,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use super::{
-    ComponentCommit, ComponentContext, ComponentDefinition, ComponentInstance,
-    ComponentInstanceId, ComponentRenderError, LifecycleEvent, NodePath, ObjectComponent,
-    ObjectMountError, ReconcileError, ReconcilePlan, StateError, StateSlotId, StateStore,
+    ComponentCommit, ComponentContext, ComponentInstance, ComponentInstanceId,
+    ComponentRenderError, LifecycleEvent, ObjectComponent, ObjectMountError, StateError,
+    StateSlotId, StateStore,
 };
-use dot_core::{ComponentTypeId, MatchedNodeKind, Node, reconcile};
+use dot_core::{
+    ComponentDefinition, ComponentTypeId, MatchedNodeKind, Node, NodePath, ReconcileError,
+    ReconcilePlan, reconcile,
+};
 
 /// Owns component instance identities and state slots for committed snapshots.
 ///
