@@ -85,3 +85,8 @@ Tests should be deterministic, avoid wall-clock sleeps, and expose clear failure
 ## Stable key validation
 
 `TestApp::assert_no_duplicate_keys` checks that keyed siblings are unambiguous throughout the tree. Key uniqueness is checked per parent, not globally: separate branches may reuse a key. This catches ambiguous identity declarations before matching. The `reconcile` API also validates both complete snapshots and returns a structured error instead of producing an ambiguous plan. The runtime consumes retained matches to preserve component instances; it does not put instance state into Node or NodePath.
+
+
+## Component boundary tests
+
+`dot-runtime` integration tests verify that function and object component invocation can return host output without losing the enclosing component boundary. Each test commits the returned boundary and confirms that the original instance identity is retained. These tests validate the composition primitive; recursive nested invocation and automatic scheduling remain future work.
