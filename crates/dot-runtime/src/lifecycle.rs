@@ -37,8 +37,8 @@ pub enum LifecycleEvent {
 /// The result of committing one rendered tree snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ComponentCommit {
-    plan: Option<ReconcilePlan>,
-    events: Vec<LifecycleEvent>,
+    pub(crate) plan: Option<ReconcilePlan>,
+    pub(crate) events: Vec<LifecycleEvent>,
 }
 
 impl ComponentCommit {
