@@ -32,7 +32,7 @@ The current prototype provides:
 - `TestApp::refresh_with_plan` to transactionally rebuild and inspect a reconciliation plan; invalid duplicate-key snapshots leave the previous tree mounted.
 - `TestApp::tap`, `refresh`, text/existence/kind/child-count assertions, and sibling-key uniqueness assertions.
 
-Component boundaries are render-tree descriptions; `Node::component` uses a type implementing `ComponentDefinition`, while `Node::function_component` accepts a function item as a process-local definition marker and does not invoke it. Both produce the same boundary representation. `dot-runtime` now allocates persistent instance IDs, preserves them through retained keyed moves, stores typed state slots, and emits deterministic lifecycle records. It does not yet invoke render functions, construct object component values, execute effect cleanup callbacks, or integrate with native rendering. The harness does not render screenshots or launch native applications.
+Component boundaries are render-tree descriptions; `Node::component` uses a type implementing `ComponentDefinition`, while `Node::function_component` uses a function item's process-local type identity. `dot-runtime` invokes function components with per-call props and `ComponentContext`, and owns object components implementing `ObjectComponent`. Context state writes are committed only when rendering succeeds. Tests cover prop updates, persistent state, failed-render rollback, object updates, and object ownership. Nested component orchestration, effect scheduling, automatic rerendering, and native rendering remain unimplemented. The harness does not render screenshots or launch native applications.
 
 ## Snapshot reconciliation
 
