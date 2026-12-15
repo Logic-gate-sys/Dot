@@ -5,9 +5,10 @@
 //! unambiguous for renderers and headless tests.
 
 use std::collections::BTreeMap;
+use std::fmt;
 use std::rc::Rc;
 
-use crate::{DuplicateKey, Node, PressHandler, TestId};
+use crate::{DuplicateKey, Node, PressHandler};
 
 /// Identifies which input snapshot contains a validation error.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -60,6 +61,20 @@ impl ReconcileError {
     pub fn duplicates(&self) -> &[DuplicateKey] { &self.duplicates }
 }
 
+impl fmt::Display for ReconcileError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "duplicate sibling keys in the {:?} tree at path {:?}: {:?}",
+            self.side,
+            self.parent_path.as_slice(),
+            self.duplicates
+        )
+    }
+}
+
+impl std::error::Error for ReconcileError {}
+
 /// A single structural or content operation in a reconciliation plan.
 ///
 /// Every path is relative to the corresponding immutable input snapshot.
@@ -75,10 +90,10 @@ pub enum ReconcileOperation {
     Replace { old_path: NodePath, new_path: NodePath },
     /// Update the text value of a matched text node.
     UpdateText { old_path: NodePath, new_path: NodePath },
-    /// Refresh a matched element's properties and event handlers.
+    /// Refresh a matched element's test ID or press handler.
     ///
-    /// Element updates are emitted for every retained same-kind element so a
-    /// renderer can consume the latest test IDs, callbacks, and future props.
+    /// This operation is emitted only when one of those current element
+    /// bindings differs between the two snapshots.
     UpdateElement { old_path: NodePath, new_path: NodePath },
 }
 
