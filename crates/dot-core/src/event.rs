@@ -1,6 +1,7 @@
 //! Platform-independent input event contracts.
 
 use std::rc::Rc;
+
 use crate::TestId;
 
 /// A press event that bubbles from its target toward the root.
