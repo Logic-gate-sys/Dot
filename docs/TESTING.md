@@ -21,6 +21,7 @@ The current prototype provides:
 - Press handlers that bubble from target to root.
 - `PressEvent::stop_propagation` to stop ancestor handlers.
 - `TestApp::mount` for static trees and `mount_with` for rebuildable UI.
+- `TestApp::refresh` to rebuild after state changes made outside an interaction.
 - `TestApp::tap`, `assert_text`, `assert_exists`, `assert_kind`, and `assert_child_count`.
 
 Stable keys are metadata only at this stage; they do not preserve component state because reconciliation and lifecycle are not implemented. The harness does not render screenshots or launch native applications.
