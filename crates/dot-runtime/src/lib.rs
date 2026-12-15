@@ -170,10 +170,7 @@ impl std::error::Error for StateError {}
 /// state should use the supplied component context.
 pub trait ObjectComponent: ComponentDefinition + Any {
     /// Produces this component's host-facing output.
-    fn render(
-        &self,
-        context: &mut ComponentContext<'_>,
-    ) -> Result<Node, ComponentRenderError>;
+    fn render(&self, context: &mut ComponentContext<'_>) -> Result<Node, ComponentRenderError>;
 
     #[doc(hidden)]
     fn as_any_mut(&mut self) -> &mut dyn Any;
@@ -208,10 +205,7 @@ impl<'a> ComponentContext<'a> {
     }
 
     /// Reads a cloned value from this component's state.
-    pub fn state<T: Clone + 'static>(
-        &self,
-        slot: StateSlotId,
-    ) -> Result<Option<T>, StateError> {
+    pub fn state<T: Clone + 'static>(&self, slot: StateSlotId) -> Result<Option<T>, StateError> {
         let key = (self.instance_id, slot);
         self.staged
             .get(&key)
@@ -297,10 +291,18 @@ impl fmt::Display for ObjectMountError {
                 write!(formatter, "component instance {} is not mounted", id.get())
             }
             Self::TypeMismatch(id) => {
-                write!(formatter, "object type does not match component instance {}", id.get())
+                write!(
+                    formatter,
+                    "object type does not match component instance {}",
+                    id.get()
+                )
             }
             Self::AlreadyMounted(id) => {
-                write!(formatter, "component instance {} already has an object value", id.get())
+                write!(
+                    formatter,
+                    "component instance {} already has an object value",
+                    id.get()
+                )
             }
         }
     }
@@ -845,10 +847,7 @@ mod tests {
         );
     }
 
-    fn greeting(
-        props: &String,
-        context: &mut super::ComponentContext<'_>,
-    ) -> Result<Node, String> {
+    fn greeting(props: &String, context: &mut super::ComponentContext<'_>) -> Result<Node, String> {
         let count = context
             .state_or_insert_with(StateSlotId::new(0), || 0_u32)
             .map_err(|error| error.to_string())?;
@@ -856,10 +855,7 @@ mod tests {
         Ok(Node::text(format!("{props} {count}")))
     }
 
-    fn failing_render(
-        _: &(),
-        context: &mut super::ComponentContext<'_>,
-    ) -> Result<Node, String> {
+    fn failing_render(_: &(), context: &mut super::ComponentContext<'_>) -> Result<Node, String> {
         context.set_state(StateSlotId::new(1), 999_u32);
         Err(String::from("deliberate render failure"))
     }
@@ -916,12 +912,17 @@ mod tests {
     fn failed_function_render_discards_staged_state_writes() {
         let mut runtime = ComponentRuntime::new();
         runtime
-            .commit(Node::function_component(failing_render, [Node::text("old")]))
+            .commit(Node::function_component(
+                failing_render,
+                [Node::text("old")],
+            ))
             .unwrap();
         let id = runtime.instances().next().unwrap().id();
         runtime.set_state(id, StateSlotId::new(1), 5_u32).unwrap();
 
-        let error = runtime.render_function(id, failing_render, &()).unwrap_err();
+        let error = runtime
+            .render_function(id, failing_render, &())
+            .unwrap_err();
 
         assert_eq!(error.message(), "deliberate render failure");
         assert_eq!(
@@ -933,7 +934,9 @@ mod tests {
     #[test]
     fn object_component_is_runtime_owned_and_receives_prop_updates() {
         let mut runtime = ComponentRuntime::new();
-        runtime.commit(Node::component::<ObjectProfile>([])).unwrap();
+        runtime
+            .commit(Node::component::<ObjectProfile>([]))
+            .unwrap();
         let id = runtime.instances().next().unwrap().id();
         runtime
             .mount_object(
