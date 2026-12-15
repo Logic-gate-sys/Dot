@@ -75,6 +75,19 @@ The prototype must answer these questions with executable tests before the API i
 
 Prefer ordinary Rust traits, functions, and types over a custom package manager or a large macro system. Introduce macros only when they materially improve ergonomics and diagnostics.
 
+## Initial execution contract
+
+The first executable API is intentionally explicit and headless:
+
+- A function component is identified by its function item's Rust type. The caller supplies current props on every call to `ComponentRuntime::render_function`.
+- A function receives a `ComponentContext` scoped to its `ComponentInstanceId`. State slots are explicitly indexed for now; generated hook slots are deferred until render ordering and diagnostics are specified.
+- A successful render commits the context's staged state writes. A failed render returns `ComponentRenderError` and discards all staged writes from that invocation.
+- An object component implements `ObjectComponent` and `ComponentDefinition`. The runtime owns its concrete value after `mount_object`; callers can update its fields through typed `object_mut` access before rendering.
+- Object component rendering uses shared access to the object and the same `ComponentContext` state store. The object value is dropped when its component instance is removed or replaced.
+- Both function and object components return a core `Node` describing host-facing output. The caller retains the component boundary in the committed component tree; output evaluation does not itself mutate the committed root.
+
+The API does not yet recursively evaluate nested component invocations. It also does not schedule another render when state changes, provide effect cleanup, or define async/suspense behavior. Those are separate runtime milestones rather than implicit behavior.
+
 ## Alternatives considered
 
 - **Treat every host element as a component:** rejected because host elements are renderer primitives, not user-defined state/lifecycle boundaries.
