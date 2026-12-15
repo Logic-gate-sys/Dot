@@ -141,7 +141,9 @@ impl dot_runtime::ObjectComponent for StatefulObject {
 #[test]
 fn object_component_mount_update_and_render_contract_is_public() {
     let mut runtime = ComponentRuntime::new();
-    runtime.commit(Node::component::<StatefulObject>([])).unwrap();
+    runtime
+        .commit(Node::component::<StatefulObject>([]))
+        .unwrap();
     let instance = runtime.instances().next().unwrap().id();
     runtime
         .mount_object(
@@ -151,7 +153,10 @@ fn object_component_mount_update_and_render_contract_is_public() {
             },
         )
         .unwrap();
-    runtime.object_mut::<StatefulObject>(instance).unwrap().label = String::from("after");
+    runtime
+        .object_mut::<StatefulObject>(instance)
+        .unwrap()
+        .label = String::from("after");
 
     let output = runtime.render_object(instance).unwrap();
 
