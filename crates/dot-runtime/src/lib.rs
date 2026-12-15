@@ -162,10 +162,157 @@ impl fmt::Display for StateError {
 
 impl std::error::Error for StateError {}
 
+/// A component implementation whose value is owned by the runtime.
+///
+/// Implement this alongside ComponentDefinition on a concrete component type.
+/// Rendering receives shared access to the component value; update props
+/// through ComponentRuntime::object_mut before rendering. Persistent mutable
+/// state should use the supplied component context.
+pub trait ObjectComponent: ComponentDefinition + Any {
+    /// Produces this component's host-facing output.
+    fn render(
+        &self,
+        context: &mut ComponentContext<'_>,
+    ) -> Result<Node, ComponentRenderError>;
+
+    #[doc(hidden)]
+    fn as_any_mut(&mut self) -> &mut dyn Any;
+}
+
+/// Runtime access to state slots for the component currently being rendered.
+///
+/// Writes are staged for the duration of one render and become visible only
+/// after that render succeeds.
+pub struct ComponentContext<'a> {
+    instance_id: ComponentInstanceId,
+    current: &'a BTreeMap<(ComponentInstanceId, StateSlotId), Box<dyn Any>>,
+    staged: BTreeMap<(ComponentInstanceId, StateSlotId), Box<dyn Any>>,
+}
+
+impl<'a> ComponentContext<'a> {
+    fn new(
+        instance_id: ComponentInstanceId,
+        current: &'a BTreeMap<(ComponentInstanceId, StateSlotId), Box<dyn Any>>,
+    ) -> Self {
+        Self {
+            instance_id,
+            current,
+            staged: BTreeMap::new(),
+        }
+    }
+
+    /// Returns the identity of the component being rendered.
+    #[must_use]
+    pub fn instance_id(&self) -> ComponentInstanceId {
+        self.instance_id
+    }
+
+    /// Reads a cloned value from this component's state.
+    pub fn state<T: Clone + 'static>(
+        &self,
+        slot: StateSlotId,
+    ) -> Result<Option<T>, StateError> {
+        let key = (self.instance_id, slot);
+        self.staged
+            .get(&key)
+            .or_else(|| self.current.get(&key))
+            .map(|value| {
+                value
+                    .downcast_ref::<T>()
+                    .cloned()
+                    .ok_or(StateError::TypeMismatch {
+                        instance_id: self.instance_id,
+                        slot,
+                    })
+            })
+            .transpose()
+    }
+
+    /// Stages a state value to be committed if the current render succeeds.
+    pub fn set_state<T: 'static>(&mut self, slot: StateSlotId, value: T) {
+        self.staged
+            .insert((self.instance_id, slot), Box::new(value));
+    }
+
+    /// Reads a state value or stages its initialization exactly once.
+    pub fn state_or_insert_with<T: Clone + 'static>(
+        &mut self,
+        slot: StateSlotId,
+        initialize: impl FnOnce() -> T,
+    ) -> Result<T, StateError> {
+        if let Some(value) = self.state::<T>(slot)? {
+            return Ok(value);
+        }
+        let value = initialize();
+        self.set_state(slot, value.clone());
+        Ok(value)
+    }
+}
+
+/// A failure while invoking a component render function.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ComponentRenderError {
+    message: String,
+}
+
+impl ComponentRenderError {
+    /// Creates a render error with a diagnostic message.
+    #[must_use]
+    pub fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+        }
+    }
+
+    /// Returns the diagnostic message.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+}
+
+impl fmt::Display for ComponentRenderError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for ComponentRenderError {}
+
+/// An error while attaching an object value to a component instance.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ObjectMountError {
+    /// The requested component instance is not mounted.
+    UnknownInstance(ComponentInstanceId),
+    /// The object's Rust type differs from the component boundary's definition.
+    TypeMismatch(ComponentInstanceId),
+    /// An object value is already attached to this instance.
+    AlreadyMounted(ComponentInstanceId),
+}
+
+impl fmt::Display for ObjectMountError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnknownInstance(id) => {
+                write!(formatter, "component instance {} is not mounted", id.get())
+            }
+            Self::TypeMismatch(id) => {
+                write!(formatter, "object type does not match component instance {}", id.get())
+            }
+            Self::AlreadyMounted(id) => {
+                write!(formatter, "component instance {} already has an object value", id.get())
+            }
+        }
+    }
+}
+
+impl std::error::Error for ObjectMountError {}
+
 /// Owns component instance identities and state slots for committed snapshots.
 ///
-/// This first runtime layer is headless. It does not construct component
-/// objects, invoke function components, schedule effects, or render host nodes.
+/// This runtime is headless. It invokes registered function/object component
+/// implementations and owns their state, but does not schedule effects or
+/// render host nodes on a native platform.
 #[derive(Default)]
 pub struct ComponentRuntime {
     root: Option<Node>,
@@ -304,6 +451,94 @@ impl ComponentRuntime {
         self.root = Some(next);
 
         Ok(ComponentCommit { plan, events })
+    }
+
+    /// Mounts a user-defined object component into an existing component boundary.
+    ///
+    /// The component type must match the type used to create the corresponding
+    /// Node::component::<T> boundary. Object values are owned by the runtime
+    /// and are dropped automatically when that boundary is removed or replaced.
+    pub fn mount_object<C: ObjectComponent>(
+        &mut self,
+        instance_id: ComponentInstanceId,
+        component: C,
+    ) -> Result<(), ObjectMountError> {
+        let Some(instance) = self.instances.get(&instance_id) else {
+            return Err(ObjectMountError::UnknownInstance(instance_id));
+        };
+        if instance.component_type != ComponentTypeId::of::<C>() {
+            return Err(ObjectMountError::TypeMismatch(instance_id));
+        }
+        if self.objects.contains_key(&instance_id) {
+            return Err(ObjectMountError::AlreadyMounted(instance_id));
+        }
+        self.objects.insert(instance_id, Box::new(component));
+        Ok(())
+    }
+
+    /// Provides mutable access to a mounted object component for prop updates.
+    pub fn object_mut<C: ObjectComponent>(
+        &mut self,
+        instance_id: ComponentInstanceId,
+    ) -> Option<&mut C> {
+        self.objects
+            .get_mut(&instance_id)
+            .and_then(|component| component.as_any_mut().downcast_mut::<C>())
+    }
+
+    /// Invokes a mounted object component and commits its state-slot writes on success.
+    pub fn render_object(
+        &mut self,
+        instance_id: ComponentInstanceId,
+    ) -> Result<Node, ComponentRenderError> {
+        let Some(component) = self.objects.get(&instance_id) else {
+            return Err(ComponentRenderError::new(
+                "no object component is mounted for this instance",
+            ));
+        };
+        let mut context = ComponentContext::new(instance_id, &self.state);
+        let rendered = component.render(&mut context)?;
+        let staged = std::mem::take(&mut context.staged);
+        drop(context);
+        self.state.extend(staged);
+        Ok(rendered)
+    }
+
+    /// Invokes a function component with the current props and a runtime state context.
+    ///
+    /// The function item's concrete Rust type must match the definition identity
+    /// used in Node::function_component. Props are supplied on every invocation,
+    /// so updated props are observed without replacing the component instance.
+    /// State writes made through the context are committed only when rendering
+    /// succeeds; writes from a failed render are discarded.
+    pub fn render_function<P, F, E>(
+        &mut self,
+        instance_id: ComponentInstanceId,
+        render: F,
+        props: &P,
+    ) -> Result<Node, ComponentRenderError>
+    where
+        P: 'static,
+        F: Fn(&P, &mut ComponentContext<'_>) -> Result<Node, E> + 'static,
+        E: fmt::Display,
+    {
+        let Some(instance) = self.instances.get(&instance_id) else {
+            return Err(ComponentRenderError::new(
+                "cannot render a function component that is not mounted",
+            ));
+        };
+        if instance.component_type != ComponentTypeId::of::<F>() {
+            return Err(ComponentRenderError::new(
+                "function item type does not match the mounted component definition",
+            ));
+        }
+        let mut context = ComponentContext::new(instance_id, &self.state);
+        let rendered = render(props, &mut context)
+            .map_err(|error| ComponentRenderError::new(error.to_string()))?;
+        let staged = std::mem::take(&mut context.staged);
+        drop(context);
+        self.state.extend(staged);
+        Ok(rendered)
     }
 
     /// Reads a cloned value from a component's state slot.
@@ -608,6 +843,134 @@ mod tests {
                 slot,
             })
         );
+    }
+
+    fn greeting(
+        props: &String,
+        context: &mut super::ComponentContext<'_>,
+    ) -> Result<Node, String> {
+        let count = context
+            .state_or_insert_with(StateSlotId::new(0), || 0_u32)
+            .map_err(|error| error.to_string())?;
+        context.set_state(StateSlotId::new(0), count + 1);
+        Ok(Node::text(format!("{props} {count}")))
+    }
+
+    fn failing_render(
+        _: &(),
+        context: &mut super::ComponentContext<'_>,
+    ) -> Result<Node, String> {
+        context.set_state(StateSlotId::new(1), 999_u32);
+        Err(String::from("deliberate render failure"))
+    }
+
+    struct ObjectProfile {
+        title: String,
+    }
+
+    impl ComponentDefinition for ObjectProfile {
+        const NAME: &'static str = "ObjectProfile";
+    }
+
+    impl super::ObjectComponent for ObjectProfile {
+        fn render(
+            &self,
+            context: &mut super::ComponentContext<'_>,
+        ) -> Result<Node, super::ComponentRenderError> {
+            let renders = context
+                .state_or_insert_with(StateSlotId::new(0), || 0_u32)
+                .map_err(|error| super::ComponentRenderError::new(error.to_string()))?;
+            context.set_state(StateSlotId::new(0), renders + 1);
+            Ok(Node::text(self.title.clone()))
+        }
+
+        fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+            self
+        }
+    }
+
+    #[test]
+    fn function_component_receives_updated_props_and_persistent_context_state() {
+        let mut runtime = ComponentRuntime::new();
+        runtime
+            .commit(Node::function_component(greeting, [Node::text("initial")]))
+            .unwrap();
+        let id = runtime.instances().next().unwrap().id();
+
+        let first = runtime
+            .render_function(id, greeting, &String::from("Hello"))
+            .unwrap();
+        let second = runtime
+            .render_function(id, greeting, &String::from("Welcome"))
+            .unwrap();
+
+        assert_eq!(first.text_content(), "Hello 0");
+        assert_eq!(second.text_content(), "Welcome 1");
+        assert_eq!(
+            runtime.state::<u32>(id, StateSlotId::new(0)).unwrap(),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn failed_function_render_discards_staged_state_writes() {
+        let mut runtime = ComponentRuntime::new();
+        runtime
+            .commit(Node::function_component(failing_render, [Node::text("old")]))
+            .unwrap();
+        let id = runtime.instances().next().unwrap().id();
+        runtime.set_state(id, StateSlotId::new(1), 5_u32).unwrap();
+
+        let error = runtime.render_function(id, failing_render, &()).unwrap_err();
+
+        assert_eq!(error.message(), "deliberate render failure");
+        assert_eq!(
+            runtime.state::<u32>(id, StateSlotId::new(1)).unwrap(),
+            Some(5)
+        );
+    }
+
+    #[test]
+    fn object_component_is_runtime_owned_and_receives_prop_updates() {
+        let mut runtime = ComponentRuntime::new();
+        runtime.commit(Node::component::<ObjectProfile>([])).unwrap();
+        let id = runtime.instances().next().unwrap().id();
+        runtime
+            .mount_object(
+                id,
+                ObjectProfile {
+                    title: String::from("Before"),
+                },
+            )
+            .unwrap();
+
+        runtime.object_mut::<ObjectProfile>(id).unwrap().title = String::from("After");
+        let output = runtime.render_object(id).unwrap();
+
+        assert_eq!(output.text_content(), "After");
+        assert_eq!(
+            runtime.state::<u32>(id, StateSlotId::new(0)).unwrap(),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn object_component_is_dropped_when_its_boundary_unmounts() {
+        let mut runtime = ComponentRuntime::new();
+        runtime.commit(Node::component::<ObjectProfile>([])).unwrap();
+        let id = runtime.instances().next().unwrap().id();
+        runtime
+            .mount_object(
+                id,
+                ObjectProfile {
+                    title: String::from("Drop me"),
+                },
+            )
+            .unwrap();
+
+        runtime.commit(Node::text("removed")).unwrap();
+
+        assert!(runtime.object_mut::<ObjectProfile>(id).is_none());
     }
 
     #[test]
