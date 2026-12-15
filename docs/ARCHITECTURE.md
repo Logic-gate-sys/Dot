@@ -87,7 +87,7 @@ The current `Node` remains a render description and must not own persistent comp
 ## Decisions still open
 
 - Batching, scheduling, dependency tracking, and automatic component invalidation.
-- Concrete component props/context API and component-tree representation.
+- Concrete component props/context API and render invocation (the boundary representation is prototyped, not finalized).
 - Effect scheduling and commit failure semantics.
 - Capture/bubble event phases, event cancellation, and gesture abstraction.
 - Layout engine and native rendering strategy.
