@@ -18,10 +18,7 @@ pub struct ComponentContext<'a> {
 }
 
 impl<'a> ComponentContext<'a> {
-    pub(crate) fn new(
-        instance_id: ComponentInstanceId,
-        current: &'a StateStore,
-    ) -> Self {
+    pub(crate) fn new(instance_id: ComponentInstanceId, current: &'a StateStore) -> Self {
         Self {
             instance_id,
             current,
@@ -73,4 +70,3 @@ impl<'a> ComponentContext<'a> {
         Ok(value)
     }
 }
-
