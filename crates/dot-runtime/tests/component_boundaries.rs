@@ -87,3 +87,54 @@ fn object_boundary_preserves_instance_around_host_output() {
     assert_eq!(runtime.instances().count(), 1);
     assert_eq!(runtime.instances().next().unwrap().id(), instance_id);
 }
+fn parent_view(child: &Node, _context: &mut ComponentContext<'_>) -> Result<Node, String> {
+    Ok(Node::element("Parent", [child.clone()]))
+}
+
+#[test]
+fn nested_object_boundary_keeps_its_instance_when_parent_function_renders_again() {
+    let initial_child = Node::component::<ObjectCard>([]);
+    let initial_parent = Node::function_component(
+        parent_view,
+        [Node::element("Parent", [initial_child])],
+    );
+    let mut runtime = ComponentRuntime::new();
+    runtime.commit(initial_parent).unwrap();
+
+    let parent_type = dot_core::ComponentTypeId::of::<
+        fn(&Node, &mut ComponentContext<'_>) -> Result<Node, String>,
+    >();
+    let parent_id = runtime
+        .instances()
+        .find(|instance| instance.component_type() == parent_type)
+        .unwrap()
+        .id();
+    let child_id = runtime
+        .instances()
+        .find(|instance| {
+            instance.component_type() == dot_core::ComponentTypeId::of::<ObjectCard>()
+        })
+        .unwrap()
+        .id();
+
+    runtime
+        .mount_object(
+            child_id,
+            ObjectCard {
+                title: String::from("Nested"),
+            },
+        )
+        .unwrap();
+    let child_boundary = runtime
+        .render_object_boundary::<ObjectCard>(child_id)
+        .unwrap();
+    let parent_boundary = runtime
+        .render_function_boundary(parent_id, parent_view, &child_boundary)
+        .unwrap();
+    runtime.commit(parent_boundary).unwrap();
+
+    assert_eq!(runtime.instances().count(), 2);
+    assert!(runtime.instance(parent_id).is_some());
+    assert!(runtime.instance(child_id).is_some());
+    assert_eq!(runtime.root().unwrap().text_content(), "Nested!");
+}
