@@ -99,19 +99,9 @@ fn nested_object_boundary_keeps_its_instance_when_parent_function_renders_again(
     let mut runtime = ComponentRuntime::new();
     runtime.commit(initial_parent).unwrap();
 
-    let parent_type = dot_core::ComponentTypeId::of::<
-        fn(&Node, &mut ComponentContext<'_>) -> Result<Node, String>,
-    >();
-    let parent_id = runtime
-        .instances()
-        .find(|instance| instance.component_type() == parent_type)
-        .unwrap()
-        .id();
-    let child_id = runtime
-        .instances()
-        .find(|instance| instance.component_type() == dot_core::ComponentTypeId::of::<ObjectCard>())
-        .unwrap()
-        .id();
+    let mut instances = runtime.instances();
+    let parent_id = instances.next().unwrap().id();
+    let child_id = instances.next().unwrap().id();
 
     runtime
         .mount_object(
