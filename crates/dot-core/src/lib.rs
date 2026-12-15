@@ -19,7 +19,9 @@ impl<T> Signal<T> {
     /// Creates a signal containing `value`.
     #[must_use]
     pub fn new(value: T) -> Self {
-        Self { value: Rc::new(RefCell::new(value)) }
+        Self {
+            value: Rc::new(RefCell::new(value)),
+        }
     }
 
     /// Updates the value in place.
@@ -54,11 +56,15 @@ pub struct TestId(String);
 impl TestId {
     /// Creates a test identifier.
     #[must_use]
-    pub fn new(value: impl Into<String>) -> Self { Self(value.into()) }
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
 
     /// Returns the identifier text.
     #[must_use]
-    pub fn as_str(&self) -> &str { &self.0 }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 /// A platform-independent node in the headless UI tree.
@@ -80,12 +86,18 @@ pub enum Node {
 impl Node {
     /// Creates a text node.
     #[must_use]
-    pub fn text(value: impl Into<String>) -> Self { Self::Text(value.into()) }
+    pub fn text(value: impl Into<String>) -> Self {
+        Self::Text(value.into())
+    }
 
     /// Creates an element node.
     #[must_use]
     pub fn element(kind: impl Into<String>, children: impl IntoIterator<Item = Node>) -> Self {
-        Self::Element { kind: kind.into(), test_id: None, children: children.into_iter().collect() }
+        Self::Element {
+            kind: kind.into(),
+            test_id: None,
+            children: children.into_iter().collect(),
+        }
     }
 
     /// Attaches a test identifier to an element.
@@ -93,7 +105,9 @@ impl Node {
     pub fn with_test_id(self, id: impl Into<String>) -> Self {
         match self {
             Self::Element { kind, children, .. } => Self::Element {
-                kind, test_id: Some(TestId::new(id)), children,
+                kind,
+                test_id: Some(TestId::new(id)),
+                children,
             },
             text => text,
         }
@@ -113,8 +127,17 @@ impl Node {
     pub fn find_by_test_id(&self, id: &str) -> Option<&Self> {
         match self {
             Self::Text(_) => None,
-            Self::Element { test_id, children, .. } => {
-                if test_id.as_ref().is_some_and(|candidate| candidate.as_str() == id) { return Some(self); }
+            Self::Element {
+                test_id,
+                children,
+                ..
+            } => {
+                if test_id
+                    .as_ref()
+                    .is_some_and(|candidate| candidate.as_str() == id)
+                {
+                    return Some(self);
+                }
                 children.iter().find_map(|child| child.find_by_test_id(id))
             }
         }
@@ -135,13 +158,22 @@ mod tests {
 
     #[test]
     fn node_collects_descendant_text() {
-        let tree = Node::element("Column", [Node::text("Hello "), Node::element("Text", [Node::text("DOT")])]);
+        let tree = Node::element(
+            "Column",
+            [
+                Node::text("Hello "),
+                Node::element("Text", [Node::text("DOT")]),
+            ],
+        );
         assert_eq!(tree.text_content(), "Hello DOT");
     }
 
     #[test]
     fn node_can_be_found_by_test_id() {
-        let tree = Node::element("Column", [Node::element("Button", [Node::text("Tap")]).with_test_id("submit")]);
+        let tree = Node::element(
+            "Column",
+            [Node::element("Button", [Node::text("Tap")]).with_test_id("submit")],
+        );
         assert!(tree.find_by_test_id("submit").is_some());
         assert!(tree.find_by_test_id("missing").is_none());
     }
