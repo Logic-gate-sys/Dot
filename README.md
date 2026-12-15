@@ -4,7 +4,7 @@
 
 DOT aims to make native application development approachable without hiding Rust or forcing a single application architecture. The project is built around a small composable core, declarative UI authoring, a Cargo-native library ecosystem, flexible styling, and testing from day one.
 
-> Status: experimental foundation. The current implementation is a platform-independent headless runtime prototype with focused core modules, reactive values, explicit user-component boundaries, press handlers, component-aware keyed reconciliation, and a headless component instance runtime. The runtime preserves component identity and state slots across commits but does not yet invoke render functions or integrate with native rendering. Native rendering, Android/iOS lifecycle integration, packaging, the public UI macro, and the CLI are not implemented. APIs are not stable.
+> Status: experimental foundation. The current implementation is a platform-independent headless runtime prototype with focused core modules, reactive values, explicit user-component boundaries, press handlers, component-aware keyed reconciliation, and a headless component instance runtime. The runtime preserves component identity and state slots across commits, invokes function and object components through a headless execution API, and stages state writes until successful renders. Nested component orchestration, automatic rerendering, effect scheduling, and native rendering are not implemented. Native rendering, Android/iOS lifecycle integration, packaging, the public UI macro, and the CLI are not implemented. APIs are not stable.
 
 ## Principles
 
@@ -22,7 +22,7 @@ DOT aims to make native application development approachable without hiding Rust
 | Crate | Responsibility |
 |---|---|
 | `dot-core` | Modular headless tree, component identity boundaries, signals, test IDs, press dispatch, and keyed reconciliation |
-| `dot-runtime` | Headless component instance identity, typed state slots, and lifecycle commits |
+| `dot-runtime` | Headless component execution, instance identity, typed state slots, and lifecycle commits |
 | `dot-test` | Headless mounting, tap simulation, and UI assertions |
 | `dot-macros` | Declarative UI and style macros (planned) |
 | `dot` | Public facade and prelude (planned) |
