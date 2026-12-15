@@ -176,7 +176,10 @@ mod tests {
         let count = Signal::new(0);
         let render_count = count.clone();
         let mut app = TestApp::mount_with(move || {
-            Node::element("Column", [Node::text(format!("Count: {}", render_count.get()))])
+            Node::element(
+                "Column",
+                [Node::text(format!("Count: {}", render_count.get()))],
+            )
         });
 
         app.assert_text("Count: 0");
