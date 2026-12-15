@@ -52,7 +52,8 @@ Expose only the stable result/error types needed by the public headless testing 
 - Traversal is deterministic: matched/inserted new children are visited in new sibling order, then unmatched old children are removed in old sibling order. Parent element binding updates precede their child operations.
 - A matched node whose absolute sibling index changes receives a `Move` operation, including when a keyed insertion shifts an unkeyed node's physical index.
 - Same-kind element binding updates are emitted when its test ID or press-handler allocation changes. Identical cloned handlers are recognized by shared `Rc` identity.
-- The matcher returns a plan only. Applying operations, retaining component instances, and coordinating lifecycle are intentionally outside this module.
+- The matcher returns a plan plus a complete retained-node mapping (old path to new path, with text/element kind). Unchanged nodes are included; replacements are excluded. This mapping is the intended input to a future component-instance store.
+- Applying operations, retaining component instances, and coordinating lifecycle are intentionally outside this module.
 
 ## Consequences
 
