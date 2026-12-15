@@ -85,3 +85,79 @@ fn changed_component_definition_gets_a_new_instance() {
         LifecycleEvent::Mounted { instance_id, .. } if *instance_id == new_id
     )));
 }
+
+fn page(props: &String, context: &mut dot_runtime::ComponentContext<'_>) -> Result<Node, String> {
+    let visits = context
+        .state_or_insert_with(StateSlotId::new(4), || 0_u32)
+        .map_err(|error| error.to_string())?;
+    context.set_state(StateSlotId::new(4), visits + 1);
+    Ok(Node::text(format!("{props}:{visits}")))
+}
+
+#[test]
+fn function_component_render_contract_is_available_to_crate_consumers() {
+    let mut runtime = ComponentRuntime::new();
+    runtime
+        .commit(Node::function_component(page, [Node::text("placeholder")]))
+        .unwrap();
+    let instance = runtime.instances().next().unwrap().id();
+
+    let first = runtime
+        .render_function(instance, page, &String::from("first"))
+        .unwrap();
+    let second = runtime
+        .render_function(instance, page, &String::from("updated"))
+        .unwrap();
+
+    assert_eq!(first.text_content(), "first:0");
+    assert_eq!(second.text_content(), "updated:1");
+}
+
+struct StatefulObject {
+    label: String,
+}
+
+impl ComponentDefinition for StatefulObject {
+    const NAME: &'static str = "StatefulObject";
+}
+
+impl dot_runtime::ObjectComponent for StatefulObject {
+    fn render(
+        &self,
+        context: &mut dot_runtime::ComponentContext<'_>,
+    ) -> Result<Node, dot_runtime::ComponentRenderError> {
+        let count = context
+            .state_or_insert_with(StateSlotId::new(2), || 0_u32)
+            .map_err(|error| dot_runtime::ComponentRenderError::new(error.to_string()))?;
+        context.set_state(StateSlotId::new(2), count + 1);
+        Ok(Node::text(format!("{}:{count}", self.label)))
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+}
+
+#[test]
+fn object_component_mount_update_and_render_contract_is_public() {
+    let mut runtime = ComponentRuntime::new();
+    runtime.commit(Node::component::<StatefulObject>([])).unwrap();
+    let instance = runtime.instances().next().unwrap().id();
+    runtime
+        .mount_object(
+            instance,
+            StatefulObject {
+                label: String::from("before"),
+            },
+        )
+        .unwrap();
+    runtime.object_mut::<StatefulObject>(instance).unwrap().label = String::from("after");
+
+    let output = runtime.render_object(instance).unwrap();
+
+    assert_eq!(output.text_content(), "after:0");
+    assert_eq!(
+        runtime.state::<u32>(instance, StateSlotId::new(2)).unwrap(),
+        Some(1)
+    );
+}
