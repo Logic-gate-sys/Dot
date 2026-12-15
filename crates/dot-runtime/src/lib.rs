@@ -322,6 +322,7 @@ pub struct ComponentRuntime {
     instances: BTreeMap<ComponentInstanceId, ComponentInstance>,
     state: BTreeMap<(ComponentInstanceId, StateSlotId), Box<dyn Any>>,
     next_instance_id: u64,
+    objects: BTreeMap<ComponentInstanceId, Box<dyn ObjectComponent>>,
 }
 
 impl ComponentRuntime {
@@ -921,9 +922,10 @@ mod tests {
         let id = runtime.instances().next().unwrap().id();
         runtime.set_state(id, StateSlotId::new(1), 5_u32).unwrap();
 
-        let error = runtime
-            .render_function(id, failing_render, &())
-            .unwrap_err();
+        let error = match runtime.render_function(id, failing_render, &()) {
+            Ok(_) => panic!("expected the component render to fail"),
+            Err(error) => error,
+        };
 
         assert_eq!(error.message(), "deliberate render failure");
         assert_eq!(
