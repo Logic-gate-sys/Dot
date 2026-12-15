@@ -567,10 +567,7 @@ mod tests {
             "Column",
             [
                 Node::element("Row", []).with_key("item"),
-                Node::element(
-                    "Group",
-                    [Node::element("Row", []).with_key("item")],
-                ),
+                Node::element("Group", [Node::element("Row", []).with_key("item")]),
                 Node::element("Row", []).with_key("item"),
             ],
         );
