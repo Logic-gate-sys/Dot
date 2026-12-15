@@ -115,8 +115,16 @@ impl Node {
                 children,
                 on_press,
             },
-            Self::Component { component_type, name, children, .. } => Self::Component {
-                component_type, name, key: Some(key.into()), children,
+            Self::Component {
+                component_type,
+                name,
+                children,
+                ..
+            } => Self::Component {
+                component_type,
+                name,
+                key: Some(key.into()),
+                children,
             },
             text => text,
         }
@@ -257,7 +265,7 @@ impl Node {
             Self::Text(value) => value.clone(),
             Self::Element { children, .. } | Self::Component { children, .. } => {
                 children.iter().map(Self::text_content).collect()
-            },
+            }
         }
     }
 
@@ -307,9 +315,9 @@ impl Node {
     fn collect_press_path(&self, id: &str, handlers: &mut Vec<PressHandler>) -> bool {
         match self {
             Self::Text(_) => false,
-            Self::Component { children, .. } => {
-                children.iter().any(|child| child.collect_press_path(id, handlers))
-            }
+            Self::Component { children, .. } => children
+                .iter()
+                .any(|child| child.collect_press_path(id, handlers)),
             Self::Element {
                 test_id,
                 children,
