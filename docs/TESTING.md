@@ -13,18 +13,36 @@ Testing is a framework requirement, not an afterthought. Application behavior sh
 
 ## Current support
 
-The initial `dot-core` prototype provides cloneable single-threaded signals, a headless node tree, stable test IDs, and press-handler dispatch. `dot-test` provides `TestApp::mount` for static trees and `TestApp::mount_with` for a UI builder that is re-run after successful taps. The harness currently supports text and element assertions. It does **not** render screenshots or launch native applications.
+The initial `dot-core` prototype provides cloneable single-threaded signals, a headless node tree, stable test IDs, and press-handler dispatch. `dot-test` provides:
 
-## Example
+- `TestApp::mount` for a static tree.
+- `TestApp::mount_with` for a UI builder that is re-run after successful taps.
+- `TestApp::tap` to dispatch a press handler by test ID.
+- `assert_text` and `assert_exists` to inspect the latest tree.
+
+The harness does **not** yet render screenshots, simulate a full platform input system, or launch native applications. These are separate milestones.
+
+## Compiling API example
 
 ```rust
-let count = signal(0);
+use dot_core::{Node, Signal};
+use dot_test::TestApp;
+
+let count = Signal::new(0);
+let app_count = count.clone();
+
 let mut app = TestApp::mount_with(move || {
-    let button_count = count.clone();
-    Column::new()
-        .child(Text::new(format!("Count: {}", count.get())))
-        .child(Button::new("Increment").test_id("increment")
-            .on_press(move || button_count.update(|n| *n += 1)))
+    let button_count = app_count.clone();
+
+    Node::element(
+        "Column",
+        [
+            Node::text(format!("Count: {}", app_count.get())),
+            Node::element("Button", [Node::text("Increment")])
+                .with_test_id("increment")
+                .on_press(move || button_count.update(|value| *value += 1)),
+        ],
+    )
 });
 
 app.assert_text("Count: 0");
@@ -32,7 +50,7 @@ assert!(app.tap("increment"));
 app.assert_text("Count: 1");
 ```
 
-The snippet illustrates the intended test flow; its `Column`, `Text`, and `Button` builders are not implemented yet. The compiling API today constructs `Node` values directly.
+This uses the current low-level node API. The future component builder and declarative view syntax are not implemented yet.
 
 ## Quality gates
 
