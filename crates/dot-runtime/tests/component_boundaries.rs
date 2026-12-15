@@ -128,3 +128,26 @@ fn nested_object_boundary_keeps_its_instance_when_parent_function_renders_again(
     assert!(runtime.instance(child_id).is_some());
     assert_eq!(runtime.root().unwrap().text_content(), "Nested!");
 }
+#[test]
+fn instance_path_lookup_tracks_keyed_component_moves() {
+    let mut runtime = ComponentRuntime::new();
+    let first = Node::component::<ObjectCard>([]).with_key("first");
+    let second = Node::component::<ObjectCard>([]).with_key("second");
+    runtime
+        .commit(Node::element("Root", [first.clone(), second.clone()]))
+        .unwrap();
+
+    let (first_id, second_id) = {
+        let mut instances = runtime.instances();
+        (instances.next().unwrap().id(), instances.next().unwrap().id())
+    };
+    assert_eq!(runtime.instance_at_path(&dot_core::NodePath::new(vec![0])).unwrap().id(), first_id);
+    assert_eq!(runtime.instance_at_path(&dot_core::NodePath::new(vec![1])).unwrap().id(), second_id);
+
+    runtime.commit(Node::element("Root", [second, first])).unwrap();
+
+    assert_eq!(runtime.instance_at_path(&dot_core::NodePath::new(vec![0])).unwrap().id(), second_id);
+    assert_eq!(runtime.instance_at_path(&dot_core::NodePath::new(vec![1])).unwrap().id(), first_id);
+    assert_eq!(runtime.instance(first_id).unwrap().path().as_slice(), &[1]);
+    assert_eq!(runtime.instance(second_id).unwrap().path().as_slice(), &[0]);
+}
