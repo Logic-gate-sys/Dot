@@ -15,7 +15,8 @@ Testing is a framework requirement, not an afterthought. Application behavior sh
 
 The current prototype provides:
 
-- Cloneable single-threaded `Signal<T>` values (synchronous only).
+- Cloneable single-threaded `Signal<T>` values with synchronous subscriber notifications.
+- Scoped subscriptions: dropping `Subscription` unregisters the callback.
 - A headless node tree with optional stable keys and test IDs.
 - Press handlers that bubble from target to root.
 - `PressEvent::stop_propagation` to stop ancestor handlers.
