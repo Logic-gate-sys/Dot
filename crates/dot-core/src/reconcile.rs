@@ -91,22 +91,34 @@ impl std::error::Error for ReconcileError {}
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ReconcileOperation {
     /// Create the node at this location in the new snapshot.
-    Insert { new_path: NodePath },
+    Insert {
+        /// Destination path in the new snapshot.
+        new_path: NodePath,
+    },
     /// Remove the node at this location in the old snapshot.
-    Remove { old_path: NodePath },
+    Remove {
+        /// Source path in the old snapshot.
+        old_path: NodePath,
+    },
     /// Place a matched node at its new sibling position.
     Move {
+        /// Source path in the old snapshot.
         old_path: NodePath,
+        /// Destination path in the new snapshot.
         new_path: NodePath,
     },
     /// Replace a node because its matched identity now has a different kind.
     Replace {
+        /// Path of the node being replaced in the old snapshot.
         old_path: NodePath,
+        /// Path of the replacement in the new snapshot.
         new_path: NodePath,
     },
     /// Update the text value of a matched text node.
     UpdateText {
+        /// Path of the previous text node.
         old_path: NodePath,
+        /// Path of the updated text node.
         new_path: NodePath,
     },
     /// Refresh a matched element's test ID or press handler.
@@ -114,7 +126,9 @@ pub enum ReconcileOperation {
     /// This operation is emitted only when one of those current element
     /// bindings differs between the two snapshots.
     UpdateElement {
+        /// Path of the previous element.
         old_path: NodePath,
+        /// Path of the updated element.
         new_path: NodePath,
     },
 }
