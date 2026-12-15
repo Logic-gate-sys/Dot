@@ -33,7 +33,10 @@ Milestones are complete only when acceptance criteria are demonstrated in code a
 - [x] Prototype process-local component type identity, separate from sibling keys and diagnostic names.
 - [x] Implement runtime-allocated component instance identity and typed state slots in dot-runtime.
 - [x] Test keyed moves, type replacement, parent-scoped keys, state disposal, and lifecycle ordering headlessly.
-- [ ] Define props update and render-error behavior before stabilizing the API.
+- [x] Prototype function-component invocation with per-render props and a component state context.
+- [x] Prototype runtime-owned object components with typed prop updates.
+- [x] Define render-error behavior: failed renders discard staged state writes.
+- [ ] Define recursive nested-component evaluation and state-driven rerender scheduling.
 - [ ] Prototype a declarative view macro after the component contract is validated.
 
 ### Styling and tooling
