@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use crate::{PressEvent, PressHandler, TestId};
+use crate::{ComponentDefinition, ComponentTypeId, PressEvent, PressHandler, TestId};
 
 /// A duplicate stable key found among the children of one element.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -34,6 +34,17 @@ pub enum Node {
         /// Callback invoked during press-event bubbling.
         on_press: Option<PressHandler>,
     },
+    /// A user-defined component boundary around its rendered output.
+    Component {
+        /// Rust type identity for the component definition.
+        component_type: ComponentTypeId,
+        /// Human-readable diagnostic name; never used for identity.
+        name: String,
+        /// Optional key scoped to this component's parent's children.
+        key: Option<String>,
+        /// Rendered output, which may contain zero, one, or many nodes.
+        children: Vec<Node>,
+    },
 }
 
 impl Node {
@@ -55,7 +66,37 @@ impl Node {
         }
     }
 
-    /// Assigns a stable key to an element.
+    /// Wraps rendered output in a component boundary for a type-defined component.
+    #[must_use]
+    pub fn component<C: ComponentDefinition>(children: impl IntoIterator<Item = Node>) -> Self {
+        Self::Component {
+            component_type: ComponentTypeId::of::<C>(),
+            name: C::NAME.to_owned(),
+            key: None,
+            children: children.into_iter().collect(),
+        }
+    }
+
+    /// Wraps rendered output in a component boundary for a function-defined component.
+    ///
+    /// The function item is used only as the definition's type identity in this
+    /// tree prototype; it is not invoked here. Rendering is still performed by
+    /// the caller. The future runtime will own invocation and props.
+    #[must_use]
+    pub fn function_component<F: 'static>(
+        render_function: F,
+        children: impl IntoIterator<Item = Node>,
+    ) -> Self {
+        let _ = render_function;
+        Self::Component {
+            component_type: ComponentTypeId::of::<F>(),
+            name: std::any::type_name::<F>().to_owned(),
+            key: None,
+            children: children.into_iter().collect(),
+        }
+    }
+
+    /// Assigns a stable key to an element or component boundary.
     ///
     /// Keys are intended to remain stable when a parent rebuilds its children.
     #[must_use]
@@ -74,6 +115,9 @@ impl Node {
                 children,
                 on_press,
             },
+            Self::Component { component_type, name, children, .. } => Self::Component {
+                component_type, name, key: Some(key.into()), children,
+            },
             text => text,
         }
     }
@@ -83,7 +127,7 @@ impl Node {
     pub fn key(&self) -> Option<&str> {
         match self {
             Self::Text(_) => None,
-            Self::Element { key, .. } => key.as_deref(),
+            Self::Element { key, .. } | Self::Component { key, .. } => key.as_deref(),
         }
     }
 
@@ -91,8 +135,26 @@ impl Node {
     #[must_use]
     pub fn kind(&self) -> Option<&str> {
         match self {
-            Self::Text(_) => None,
+            Self::Text(_) | Self::Component { .. } => None,
             Self::Element { kind, .. } => Some(kind),
+        }
+    }
+
+    /// Returns this component's definition identity, or `None` for host nodes.
+    #[must_use]
+    pub fn component_type_id(&self) -> Option<ComponentTypeId> {
+        match self {
+            Self::Component { component_type, .. } => Some(*component_type),
+            Self::Text(_) | Self::Element { .. } => None,
+        }
+    }
+
+    /// Returns the component's diagnostic name, if this is a component boundary.
+    #[must_use]
+    pub fn component_name(&self) -> Option<&str> {
+        match self {
+            Self::Component { name, .. } => Some(name),
+            Self::Text(_) | Self::Element { .. } => None,
         }
     }
 
@@ -110,7 +172,7 @@ impl Node {
     pub fn children(&self) -> &[Node] {
         match self {
             Self::Text(_) => &[],
-            Self::Element { children, .. } => children,
+            Self::Element { children, .. } | Self::Component { children, .. } => children,
         }
     }
 
@@ -193,7 +255,9 @@ impl Node {
     pub fn text_content(&self) -> String {
         match self {
             Self::Text(value) => value.clone(),
-            Self::Element { children, .. } => children.iter().map(Self::text_content).collect(),
+            Self::Element { children, .. } | Self::Component { children, .. } => {
+                children.iter().map(Self::text_content).collect()
+            },
         }
     }
 
@@ -202,6 +266,9 @@ impl Node {
     pub fn find_by_test_id(&self, id: &str) -> Option<&Self> {
         match self {
             Self::Text(_) => None,
+            Self::Component { children, .. } => {
+                children.iter().find_map(|child| child.find_by_test_id(id))
+            }
             Self::Element {
                 test_id, children, ..
             } => {
@@ -240,6 +307,9 @@ impl Node {
     fn collect_press_path(&self, id: &str, handlers: &mut Vec<PressHandler>) -> bool {
         match self {
             Self::Text(_) => false,
+            Self::Component { children, .. } => {
+                children.iter().any(|child| child.collect_press_path(id, handlers))
+            }
             Self::Element {
                 test_id,
                 children,
