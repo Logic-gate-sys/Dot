@@ -4,7 +4,7 @@ use dot_core::{ComponentTypeId, NodePath};
 
 /// Runtime-allocated identity for one mounted component occurrence.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub struct ComponentInstanceId(u64);
+pub struct ComponentInstanceId(pub(crate) u64);
 
 impl ComponentInstanceId {
     /// Returns the numeric identity assigned by this runtime.
