@@ -38,6 +38,20 @@ Navigation, networking integrations, authentication, storage adapters, charts, A
 
 Within each crate, keep public API, internal implementation, platform adapters, and tests clearly separated. Prefer focused modules with explicit ownership (for example, `event`, `state`, `tree`, `layout`, `accessibility`) over oversized catch-all files. Re-export intentionally from the crate root and keep implementation details private by default. Public types should have docs and examples; errors should identify the failing operation and suggest a correction where possible.
 
+### Current dot-runtime module map
+
+The headless runtime is split by responsibility:
+
+- `identity`: opaque runtime component IDs, state-slot IDs, and current instance paths.
+- `component`: the object-component trait contract.
+- `context`: per-render state access and staged state writes.
+- `error`: state, render, and object-mount diagnostics.
+- `lifecycle`: commit results and deterministic lifecycle events.
+- `runtime`: snapshot commits, instance retention, function/object invocation, and state ownership.
+- `lib`: the public re-export facade and focused crate-level tests.
+
+Keep the module dependency direction inward: runtime orchestration may use identity, context, component, lifecycle, and error contracts; those contracts must not depend back on the runtime implementation. The crate root should remain a facade rather than becoming the next implementation catch-all.
+
 New extension points must include:
 - a documented public contract and dependency direction;
 - unit and integration tests at the public boundary;
