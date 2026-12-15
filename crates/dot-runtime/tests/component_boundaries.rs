@@ -99,9 +99,13 @@ fn nested_object_boundary_keeps_its_instance_when_parent_function_renders_again(
     let mut runtime = ComponentRuntime::new();
     runtime.commit(initial_parent).unwrap();
 
-    let mut instances = runtime.instances();
-    let parent_id = instances.next().unwrap().id();
-    let child_id = instances.next().unwrap().id();
+    let (parent_id, child_id) = {
+        let mut instances = runtime.instances();
+        (
+            instances.next().unwrap().id(),
+            instances.next().unwrap().id(),
+        )
+    };
 
     runtime
         .mount_object(
