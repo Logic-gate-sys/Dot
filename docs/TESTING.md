@@ -64,3 +64,8 @@ cargo test --workspace
 ```
 
 Tests should be deterministic, avoid wall-clock sleeps, and expose clear failure messages. Prefer stable test IDs over fragile positional selectors.
+
+
+## Stable key validation
+
+`TestApp::assert_no_duplicate_keys` checks that keyed siblings are unambiguous throughout the tree. Key uniqueness is checked per parent, not globally: separate branches may reuse a key. This catches ambiguous identity declarations before keyed reconciliation is implemented; it does not imply that reconciliation or lifecycle retention exists.
