@@ -12,6 +12,7 @@ mod runtime;
 
 pub use component::ObjectComponent;
 pub use context::ComponentContext;
+pub(crate) use context::StateStore;
 pub use error::{ComponentRenderError, ObjectMountError, StateError};
 pub use identity::{ComponentInstance, ComponentInstanceId, StateSlotId};
 pub use lifecycle::{ComponentCommit, LifecycleEvent};
@@ -19,12 +20,10 @@ pub use runtime::ComponentRuntime;
 
 #[cfg(test)]
 mod tests {
-#[cfg(test)]
-mod tests {
     use super::{
-        ComponentInstanceId, ComponentRuntime, LifecycleEvent, NodePath, StateError, StateSlotId,
+        ComponentInstanceId, ComponentRuntime, LifecycleEvent, StateError, StateSlotId,
     };
-    use dot_core::{ComponentDefinition, Node, ReconcileOperation};
+    use dot_core::{ComponentDefinition, Node, NodePath, ReconcileOperation};
     use std::cell::Cell;
     use std::rc::Rc;
 
