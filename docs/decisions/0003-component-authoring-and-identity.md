@@ -1,6 +1,6 @@
 # Decision: component authoring model and identity
 
-- Status: Accepted design direction; component boundary and identity prototype implemented
+- Status: Accepted design direction; function/object execution prototype implemented
 - Date: 2026-12-15
 - Scope: component authoring, component boundaries, and identity passed to the future runtime
 
