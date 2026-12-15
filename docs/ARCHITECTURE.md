@@ -16,7 +16,7 @@ DOT is being built around a platform-independent runtime contract first. Core be
 
 ### Node identity
 
-A node may have an explicit stable key via `with_key`. Keys are intended to let a future reconciler distinguish a logical child from a different child occupying the same position after a rebuild. Keys are currently metadata only: there is no reconciler, retained component state, or mount/unmount lifecycle yet.
+A node may have an explicit stable key via `with_key`. Keys are intended to let a future reconciler distinguish a logical child from a different child occupying the same position after a rebuild. Keys are currently metadata only: there is no reconciler, retained component state, or mount/unmount lifecycle yet. `Node::duplicate_keys` validates sibling-key uniqueness recursively. Keys are scoped to one parent's direct children, so the same key may be reused in separate branches. This validation is a prerequisite for deterministic keyed reconciliation, not reconciliation itself.
 
 Test IDs are separate. A key identifies logical UI identity; a test ID gives tests and automation a stable way to find an element. They must not be conflated.
 
