@@ -17,7 +17,10 @@ The current prototype provides:
 
 - Cloneable single-threaded `Signal<T>` values with synchronous subscriber notifications.
 - Scoped subscriptions: dropping `Subscription` unregisters the callback.
-- A headless node tree with optional stable keys and test IDs.\n- Explicit user-component boundaries that can wrap zero, one, or multiple rendered host nodes.\n- Type-based component definitions via `ComponentDefinition`, and function-item definition markers via `Node::function_component`.\n- Component-aware reconciliation that retains same-definition boundaries across updates and keyed moves, and replaces a boundary when its definition type changes.
+- A headless node tree with optional stable keys and test IDs.
+- Explicit user-component boundaries that can wrap zero, one, or multiple rendered host nodes.
+- Type-based component definitions via `ComponentDefinition`, and function-item definition markers via `Node::function_component`.
+- Component-aware reconciliation that retains same-definition boundaries across updates and keyed moves, and replaces a boundary when its definition type changes.
 - A pure keyed reconciler that compares old/new tree snapshots and returns explicit insert, remove, move, replace, text-update, and element-binding-update operations.
 - Structured reconciliation errors that identify duplicate sibling keys and the invalid parent path.
 - Press handlers that bubble from target to root.
