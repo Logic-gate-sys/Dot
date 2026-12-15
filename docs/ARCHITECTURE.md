@@ -26,7 +26,7 @@ Press events target an element identified by test ID and bubble from the target 
 
 ### State
 
-`Signal<T>` is a cloneable, single-threaded shared value. Reads and writes are synchronous. It currently has no subscriber tracking, batching, scheduling, or automatic component invalidation. Those semantics must be designed before reactive updates are presented as a complete UI runtime.
+`Signal<T>` is a cloneable, single-threaded shared value. Reads and writes are synchronous. `subscribe` registers a callback and returns a `Subscription`; dropping the handle unregisters that callback. Updates notify a snapshot of subscribers in registration order, after the value borrow has ended. Subscribers added during a notification begin receiving updates on the next change. A callback panic propagates to the caller and stops the remaining callbacks for that notification. There is no batching, scheduler, dependency tracking, or automatic component invalidation yet.
 
 ## Runtime constraints
 
@@ -40,7 +40,7 @@ Press events target an element identified by test ID and bubble from the target 
 
 ## Decisions still open
 
-- Reactive subscriptions, batching, and deterministic scheduling.
+- Batching, scheduling, dependency tracking, and automatic component invalidation.
 - Component lifecycle and reconciliation semantics.
 - Capture/bubble event phases, event cancellation, and gesture abstraction.
 - Layout engine and native rendering strategy.
