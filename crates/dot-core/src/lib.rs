@@ -428,6 +428,46 @@ mod tests {
     }
 
     #[test]
+    fn subscribers_are_notified_in_registration_order() {
+        let signal = Signal::new(0);
+        let calls = Rc::new(RefCell::new(Vec::new()));
+
+        let first_calls = Rc::clone(&calls);
+        let _first = signal.subscribe(move || first_calls.borrow_mut().push("first"));
+        let second_calls = Rc::clone(&calls);
+        let _second = signal.subscribe(move || second_calls.borrow_mut().push("second"));
+
+        signal.set(1);
+
+        assert_eq!(*calls.borrow(), vec!["first", "second"]);
+    }
+
+    #[test]
+    fn subscriber_added_during_notification_starts_on_next_update() {
+        let signal = Signal::new(0);
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let late_subscription = Rc::new(RefCell::new(None));
+        let callback_signal = signal.clone();
+        let callback_calls = Rc::clone(&calls);
+        let callback_subscription = Rc::clone(&late_subscription);
+
+        let _first = signal.subscribe(move || {
+            callback_calls.borrow_mut().push("first");
+            if callback_subscription.borrow().is_none() {
+                let late_calls = Rc::clone(&callback_calls);
+                *callback_subscription.borrow_mut() =
+                    Some(callback_signal.subscribe(move || late_calls.borrow_mut().push("late")));
+            }
+        });
+
+        signal.set(1);
+        assert_eq!(*calls.borrow(), vec!["first"]);
+
+        signal.set(2);
+        assert_eq!(*calls.borrow(), vec!["first", "first", "late"]);
+    }
+
+    #[test]
     fn subscriber_can_update_same_signal_without_borrow_conflict() {
         let count = Signal::new(0);
         let observed_count = count.clone();
