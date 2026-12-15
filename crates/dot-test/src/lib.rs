@@ -78,6 +78,15 @@ impl TestApp {
         );
     }
 
+    /// Asserts that the rendered tree has no duplicate sibling keys.
+    pub fn assert_no_duplicate_keys(&self) {
+        let duplicates = self.root.duplicate_keys();
+        assert!(
+            duplicates.is_empty(),
+            "expected unique sibling keys throughout the tree, found {duplicates:?}"
+        );
+    }
+
     /// Asserts that an element has the expected node kind.
     pub fn assert_kind(&self, test_id: &str, expected_kind: &str) {
         let node = self
@@ -122,6 +131,19 @@ mod tests {
         app.assert_not_exists("cancel");
         app.assert_kind("continue", "Button");
         app.assert_child_count("continue", 1);
+    }
+
+    #[test]
+    fn test_app_can_assert_key_uniqueness() {
+        let app = TestApp::mount(Node::element(
+            "Column",
+            [
+                Node::element("Row", []).with_key("first"),
+                Node::element("Row", []).with_key("second"),
+            ],
+        ));
+
+        app.assert_no_duplicate_keys();
     }
 
     #[test]
