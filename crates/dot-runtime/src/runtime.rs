@@ -1,6 +1,7 @@
 //! Component instance store and headless execution engine.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 use super::{
     ComponentCommit, ComponentContext, ComponentInstance, ComponentInstanceId,
     ComponentRenderError, LifecycleEvent, ObjectComponent, ObjectMountError, StateError,
