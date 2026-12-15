@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/dot-core", "crates/dot-test"]
+members = ["crates/dot-core", "crates/dot-runtime", "crates/dot-test"]
 
 [workspace.package]
 version = "0.1.0"
