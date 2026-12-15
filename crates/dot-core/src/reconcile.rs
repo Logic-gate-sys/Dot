@@ -526,7 +526,8 @@ mod tests {
 
         let plan = reconcile(&old, &new).unwrap();
         assert!(plan.matches().iter().any(|matched| {
-            matched.kind() == super::MatchedNodeKind::Component && matched.old_path() == &path(&[0])
+            matched.kind() == super::MatchedNodeKind::Component
+                && matched.old_path() == &path(&[0])
                 && matched.new_path() == &path(&[0])
         }));
         assert!(plan.operations().contains(&Op::UpdateText {
@@ -581,8 +582,7 @@ mod tests {
             new_path: path(&[0]),
         }));
         assert!(!plan.matches().iter().any(|matched| {
-            matched.kind() == super::MatchedNodeKind::Component
-                && matched.old_path() == &path(&[0])
+            matched.kind() == super::MatchedNodeKind::Component && matched.old_path() == &path(&[0])
         }));
     }
 
