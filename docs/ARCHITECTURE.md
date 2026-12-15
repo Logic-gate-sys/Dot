@@ -73,7 +73,7 @@ Keep three identities distinct:
 
 Test IDs and accessibility identifiers remain separate. A component boundary must remain represented around its rendered subtree until the runtime has matched and preserved the component instance; flattening it into host nodes too early loses the identity of components that render multiple or zero host elements. Component boundaries are runtime constructs, not native host elements.
 
-The current `Node` remains a render description and must not own persistent component state or lifecycle flags. `dot-core` owns pure tree/key/reconciliation contracts. A future runtime above core owns component instances, state slots, render invocation, commit, and lifecycle. Authoring macros translate syntax into this shared contract but do not own state. See [ADR 0002](decisions/0002-component-instance-lifecycle.md) for lifecycle ownership and [ADR 0003](decisions/0003-component-authoring-and-identity.md) for the authoring and identity model.
+The current `Node` remains a render description and must not own persistent component state or lifecycle flags. `dot-core` owns pure tree/key/reconciliation contracts. `dot-runtime` owns component instances, state slots, render invocation, commit, and lifecycle. Function components receive current props on each invocation and a `ComponentContext`; object components implement `ObjectComponent` and are owned by the runtime. State writes through the context are staged until a render succeeds. The initial API returns host-facing `Node` output but does not recursively orchestrate nested component calls, schedule effects, or trigger automatic rerenders. Authoring macros translate syntax into this shared contract but do not own state. See [ADR 0002](decisions/0002-component-instance-lifecycle.md) for lifecycle ownership and [ADR 0003](decisions/0003-component-authoring-and-identity.md) for the authoring and identity model.
 
 ## Runtime constraints
 
@@ -88,8 +88,8 @@ The current `Node` remains a render description and must not own persistent comp
 ## Decisions still open
 
 - Batching, scheduling, dependency tracking, and automatic component invalidation.
-- Concrete component props/context API and render invocation (the boundary representation is prototyped, not finalized).
-- Effect scheduling and commit failure semantics.
+- Recursive composition of nested component invocations and a unified tree evaluator.
+- Effect scheduling, cleanup ordering, and automatic state-driven invalidation.
 - Capture/bubble event phases, event cancellation, and gesture abstraction.
 - Layout engine and native rendering strategy.
 - Accessibility semantics and focus management.
