@@ -4,7 +4,7 @@
 
 DOT aims to make native application development approachable without hiding Rust or forcing a single application architecture. The project is built around a small composable core, declarative UI authoring, a Cargo-native library ecosystem, flexible styling, and testing from day one.
 
-> Status: experimental foundation. The current implementation is a platform-independent headless runtime prototype with reactive values, a node tree, press handlers, and interaction tests. Native rendering, Android/iOS lifecycle integration, packaging, the public UI macro, and the CLI are not implemented. APIs are not stable.
+> Status: experimental foundation. The current implementation is a platform-independent headless runtime prototype with focused core modules, reactive values, a node tree, press handlers, deterministic keyed reconciliation, and public API tests. Native rendering, Android/iOS lifecycle integration, packaging, the public UI macro, and the CLI are not implemented. APIs are not stable.
 
 ## Principles
 
@@ -21,7 +21,7 @@ DOT aims to make native application development approachable without hiding Rust
 
 | Crate | Responsibility |
 |---|---|
-| `dot-core` | Headless node tree, single-threaded signals, test IDs, and press dispatch |
+| `dot-core` | Modular headless tree, signals, test IDs, press dispatch, and keyed reconciliation |
 | `dot-test` | Headless mounting, tap simulation, and UI assertions |
 | `dot-macros` | Declarative UI and style macros (planned) |
 | `dot` | Public facade and prelude (planned) |
