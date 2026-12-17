@@ -261,6 +261,31 @@ mod tests {
     }
 
     #[test]
+    fn fragments_flatten_without_creating_host_pseudo_elements() {
+        let view = View::fragment([
+            View::text("first"),
+            View::fragment([View::element("Label", [View::text("second")])]),
+        ]);
+
+        let nodes = view.into_host_nodes().unwrap();
+        assert_eq!(nodes.len(), 2);
+        assert_eq!(nodes[0].text_content(), "first");
+        assert_eq!(nodes[1].kind(), Some("Label"));
+        assert_eq!(nodes[1].text_content(), "second");
+    }
+
+    #[test]
+    fn keyed_host_elements_keep_their_key_during_projection() {
+        let nodes = View::element("Card", [View::text("content")])
+            .with_key("card")
+            .into_host_nodes()
+            .unwrap();
+
+        assert_eq!(nodes[0].key(), Some("card"));
+        assert_eq!(nodes[0].kind(), Some("Card"));
+    }
+
+    #[test]
     fn host_projection_rejects_uninvoked_components() {
         let error = View::object::<Panel>().into_host_nodes().err().unwrap();
         assert_eq!(
