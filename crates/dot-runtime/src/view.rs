@@ -356,7 +356,7 @@ mod tests {
         fn render(
             &self,
             _: &mut super::super::ComponentContext<'_>,
-        ) -> Result<dot_core::Node, super::super::ComponentRenderError> {
+        ) -> Result<View, super::super::ComponentRenderError> {
             Ok(View::text(self.title.clone()))
         }
 
