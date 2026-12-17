@@ -5,7 +5,9 @@ use std::fmt;
 
 use dot_core::{ComponentDefinition, ComponentTypeId, Node};
 
-use super::{ComponentContext, ComponentRenderError};
+use super::{ComponentContext, ComponentRenderError, ObjectComponent};
+
+type ObjectFactory = dyn Fn() -> Box<dyn ObjectComponent>;
 
 type FunctionRenderer =
     dyn for<'a> Fn(&dyn Any, &mut ComponentContext<'a>) -> Result<View, ComponentRenderError>;
@@ -50,6 +52,7 @@ pub struct ObjectInvocation {
     component_type: ComponentTypeId,
     name: &'static str,
     key: Option<String>,
+    factory: Box<ObjectFactory>,
 }
 
 impl View {
@@ -110,6 +113,7 @@ impl View {
             component_type: ComponentTypeId::of::<C>(),
             name: C::NAME,
             key: None,
+            factory: Box::new(|| Box::new(C::default())),
         })
     }
 
@@ -186,6 +190,13 @@ impl View {
     }
 
     #[allow(dead_code)] // Used by the recursive evaluator introduced in this milestone.
+    pub(crate) fn create_object(&self) -> Option<Box<dyn ObjectComponent>> {
+        match self {
+            Self::Object(invocation) => Some((invocation.factory)()),
+            _ => None,
+        }
+    }
+
     pub(crate) fn object_name(&self) -> Option<&'static str> {
         match self {
             Self::Object(invocation) => Some(invocation.name),
@@ -243,9 +254,23 @@ mod tests {
     use super::View;
     use dot_core::ComponentDefinition;
 
+    #[derive(Default)]
     struct Panel;
     impl ComponentDefinition for Panel {
         const NAME: &'static str = "Panel";
+    }
+
+    impl ObjectComponent for Panel {
+        fn render(
+            &self,
+            _: &mut super::super::ComponentContext<'_>,
+        ) -> Result<dot_core::Node, super::super::ComponentRenderError> {
+            Ok(dot_core::Node::text("panel"))
+        }
+
+        fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+            self
+        }
     }
 
     fn title(
@@ -280,6 +305,7 @@ mod tests {
         assert!(view.component_type_id().is_some());
         assert_eq!(view.key(), Some("panel"));
         assert_eq!(view.object_name(), Some("Panel"));
+        assert!(view.create_object().is_some());
     }
 
     #[test]
