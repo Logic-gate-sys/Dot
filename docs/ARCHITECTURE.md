@@ -48,6 +48,7 @@ The headless runtime is split by responsibility:
 - `error`: state, render, and object-mount diagnostics.
 - `lifecycle`: commit results and deterministic lifecycle events.
 - `runtime`: snapshot commits, instance retention, function/object invocation, and state ownership.
+- `view`: runtime-owned declarative view descriptors, typed-at-call-site function props, object declarations, and host-only projection.
 - `lib`: the public re-export facade and focused crate-level tests.
 
 Keep the module dependency direction inward: runtime orchestration may use identity, context, component, lifecycle, and error contracts; those contracts must not depend back on the runtime implementation. The crate root should remain a facade rather than becoming the next implementation catch-all.
@@ -115,4 +116,4 @@ These decisions require working prototypes and documented trade-offs; avoid stab
 
 ## Recursive component evaluation direction
 
-The next runtime milestone is a runtime-owned intermediate view description that can represent host nodes and nested component invocations before evaluation. It must not be added to `dot-core::Node`: executable renderers, erased props, and runtime state belong above the pure core contract. The runtime will match component boundaries before recursively invoking children, stage state and instance changes for the whole pass, and publish only after every component succeeds. The evaluated host tree must contain no component pseudo-elements. See [ADR 0004](decisions/0004-recursive-component-evaluation.md) for the proposed transaction, identity constraints, ownership boundaries, and acceptance tests. This is a design direction, not implemented functionality.
+The next runtime milestone is a runtime-owned intermediate view description that can represent host nodes and nested component invocations before evaluation. It must not be added to `dot-core::Node`: executable renderers, erased props, and runtime state belong above the pure core contract. The runtime will match component boundaries before recursively invoking children, stage state and instance changes for the whole pass, and publish only after every component succeeds. The evaluated host tree must contain no component pseudo-elements. See [ADR 0004](decisions/0004-recursive-component-evaluation.md) for the proposed transaction, identity constraints, ownership boundaries, and acceptance tests. A first view-description layer now exists in `dot-runtime::View`: it can describe text, host elements, fragments, function invocations, and object component declarations, and it refuses to project unevaluated components into host nodes. Recursive matching, invocation orchestration, and whole-pass transactions remain unimplemented.
