@@ -1,6 +1,7 @@
 //! Runtime-owned declarative views and component invocation descriptors.
 
 use std::any::Any;
+use std::collections::BTreeMap;
 use std::fmt;
 
 use dot_core::{ComponentDefinition, ComponentTypeId, Node};
@@ -224,6 +225,56 @@ impl View {
         }
     }
 
+    /// Validates duplicate keys in the currently declared view structure.
+    ///
+    /// Fragments are transparent, so keys on their descendants share the
+    /// surrounding parent's sibling scope. Element children form a new scope.
+    /// Component output is not available until invocation and must be validated
+    /// by the evaluator after that output has been produced, before evaluating
+    /// any of its children.
+    pub fn validate_declared_keys(&self) -> Result<(), ComponentRenderError> {
+        fn flatten<'a>(view: &'a View, siblings: &mut Vec<&'a View>) {
+            match view {
+                View::Fragment(children) => {
+                    for child in children {
+                        flatten(child, siblings);
+                    }
+                }
+                other => siblings.push(other),
+            }
+        }
+
+        fn validate_siblings(views: &[View]) -> Result<(), ComponentRenderError> {
+            let mut flattened = Vec::new();
+            for view in views {
+                flatten(view, &mut flattened);
+            }
+
+            let mut first_indices = BTreeMap::<&str, usize>::new();
+            for (index, view) in flattened.iter().enumerate() {
+                if let Some(key) = view.key() {
+                    if let Some(first_index) = first_indices.get(key) {
+                        return Err(ComponentRenderError::new(format!(
+                            "duplicate sibling key '{key}' at positions {first_index} and {index}"
+                        )));
+                    }
+                    first_indices.insert(key, index);
+                }
+
+                if let View::Element { children, .. } = view {
+                    validate_siblings(children)?;
+                }
+            }
+            Ok(())
+        }
+
+        match self {
+            Self::Fragment(children) => validate_siblings(children),
+            Self::Element { children, .. } => validate_siblings(children),
+            Self::Text(_) | Self::Function(_) | Self::Object(_) => Ok(()),
+        }
+    }
+
     /// Projects a host-only view subtree into zero or more core nodes.
     ///
     /// Fragments are flattened rather than represented as synthetic host
@@ -377,6 +428,33 @@ mod tests {
 
         assert_eq!(nodes[0].key(), Some("card"));
         assert_eq!(nodes[0].kind(), Some("Card"));
+    }
+
+    #[test]
+    fn declared_key_validation_rejects_duplicates_across_fragments() {
+        let view = View::fragment([
+            View::element("Card", []).with_key("same"),
+            View::fragment([View::object::<Panel>().with_key("same")]),
+        ]);
+
+        let error = view.validate_declared_keys().unwrap_err();
+        assert_eq!(
+            error.message(),
+            "duplicate sibling key 'same' at positions 0 and 1"
+        );
+    }
+
+    #[test]
+    fn declared_key_validation_allows_reuse_in_separate_element_parents() {
+        let view = View::element(
+            "Root",
+            [
+                View::element("Left", [View::text("left")]),
+                View::element("Right", [View::element("Card", []).with_key("item")]),
+            ],
+        );
+
+        assert!(view.validate_declared_keys().is_ok());
     }
 
     #[test]
