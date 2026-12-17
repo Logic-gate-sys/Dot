@@ -6,7 +6,7 @@
 
 ## Problem
 
-The current runtime can invoke a function or object component and wrap its returned `Node` in a component boundary. It cannot recursively invoke component declarations returned by another component. Callers must manually find and invoke child components, which makes composition order application-managed and prevents the framework from defining a complete render transaction.
+The legacy runtime can invoke a function component returning `Node`; object components now return runtime-owned `View` descriptions, which may contain nested declarations. `View::function` also describes executable function invocations. The runtime still cannot recursively evaluate those declarations or commit a complete render pass. Callers must manually find and invoke child components, which makes composition order application-managed and prevents the framework from defining a complete render transaction.
 
 Adding recursion directly to `dot-core::Node` would mix executable component definitions and props with the pure host-tree/reconciliation contract. Flattening children before matching would also discard the component boundaries needed to preserve state.
 
@@ -80,3 +80,7 @@ Keep implementation modules cohesive: view representation, erased invocation, ev
 ## Deferred
 
 Reactive invalidation, batching, scheduling, effects, cleanup callbacks, async components, suspense, concurrent rendering, hot reload, and native rendering remain separate milestones. Recursive evaluation should first be correct and transactional in a synchronous headless environment.
+
+## Implementation status
+
+The initial View descriptor layer and sibling-key preflight are implemented. Function declarations retain typed-at-call-site props and erased renderers. Object components now return View, and ComponentRuntime::render_object_view exposes fragments and nested declarations; the legacy render_object helper remains a single-host-node compatibility projection. Integration coverage verifies that an object component can return a fragment containing a nested function invocation. Recursive occurrence matching, evaluator orchestration, and whole-pass transaction staging are still not implemented. The architecture remains proposed until those semantics and acceptance tests are complete.
