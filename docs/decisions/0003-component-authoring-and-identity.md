@@ -84,7 +84,7 @@ The first executable API is intentionally explicit and headless:
 - A successful render commits the context's staged state writes. A failed render returns `ComponentRenderError` and discards all staged writes from that invocation.
 - An object component implements `ObjectComponent` and `ComponentDefinition`. The runtime owns its concrete value after `mount_object`; callers can update its fields through typed `object_mut` access before rendering.
 - Object component rendering uses shared access to the object and the same `ComponentContext` state store. The object value is dropped when its component instance is removed or replaced.
-- Both function and object components return a core `Node` describing host-facing output. The caller retains the component boundary in the committed component tree; output evaluation does not itself mutate the committed root.
+- Function components using the legacy `render_function` entry point return a core `Node`; declarative function invocations created with `View::function` return a runtime-owned `View`. Object components return `View` directly, allowing fragments and nested function/object declarations. `render_object` remains a compatibility projection for exactly one host node; `render_object_view` exposes the declarative result. The caller still retains the component boundary in the committed component tree; these invocation helpers do not themselves commit a new root.
 
 The API does not yet recursively evaluate nested component invocations. It also does not schedule another render when state changes, provide effect cleanup, or define async/suspense behavior. Those are separate runtime milestones rather than implicit behavior.
 
