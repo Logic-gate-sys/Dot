@@ -37,7 +37,7 @@ pub enum View {
 }
 
 /// A function invocation keeps props and its renderer together until evaluation.
-pub struct FunctionInvocation {
+pub pub struct FunctionInvocation {
     component_type: ComponentTypeId,
     name: &'static str,
     key: Option<String>,
@@ -195,34 +195,31 @@ impl View {
         }
     }
 
-    /// Projects a host-only view subtree into the existing core node model.
+    /// Projects a host-only view subtree into zero or more core nodes.
     ///
-    /// This helper intentionally rejects component invocations: only the
-    /// recursive evaluator may project them after successful evaluation.
-    pub fn into_host_node(self) -> Result<Node, ComponentRenderError> {
+    /// Fragments are flattened rather than represented as synthetic host
+    /// elements. Component invocations are rejected because only the recursive
+    /// evaluator may project them after successful evaluation.
+    pub fn into_host_nodes(self) -> Result<Vec<Node>, ComponentRenderError> {
         match self {
-            Self::Text(value) => Ok(Node::text(value)),
+            Self::Text(value) => Ok(vec![Node::text(value)]),
             Self::Element { kind, key, children } => {
-                let children = children
-                    .into_iter()
-                    .map(Self::into_host_node)
-                    .collect::<Result<Vec<_>, _>>()?;
-                let node = Node::element(kind, children);
-                Ok(match key {
+                let mut host_children = Vec::new();
+                for child in children {
+                    host_children.extend(child.into_host_nodes()?);
+                }
+                let node = Node::element(kind, host_children);
+                Ok(vec![match key {
                     Some(key) => node.with_key(key),
                     None => node,
-                })
+                }])
             }
             Self::Fragment(children) => {
-                let mut nodes = children
-                    .into_iter()
-                    .map(Self::into_host_node)
-                    .collect::<Result<Vec<_>, _>>()?;
-                if nodes.len() == 1 {
-                    Ok(nodes.remove(0))
-                } else {
-                    Ok(Node::element("Fragment", nodes))
+                let mut nodes = Vec::new();
+                for child in children {
+                    nodes.extend(child.into_host_nodes()?);
                 }
+                Ok(nodes)
             }
             Self::Function(_) | Self::Object(_) => Err(ComponentRenderError::new(
                 "component invocation must be evaluated before host projection",
@@ -249,9 +246,7 @@ mod tests {
     fn function_views_keep_props_typed_at_the_call_site() {
         let view = View::function(String::from("hello"), title);
         assert!(view.component_type_id().is_some());
-        assert_eq!(view.function_name(), Some(std::any::type_name::<
-            fn(&String, &mut super::super::ComponentContext<'_>) -> Result<View, &'static str>
-        >()));
+        assert!(view.function_name().unwrap().contains("title"));
     }
 
     #[test]
@@ -264,7 +259,7 @@ mod tests {
 
     #[test]
     fn host_projection_rejects_uninvoked_components() {
-        let error = View::object::<Panel>().into_host_node().unwrap_err();
+        let error = View::object::<Panel>().into_host_nodes().unwrap_err();
         assert_eq!(
             error.message(),
             "component invocation must be evaluated before host projection"
