@@ -7,7 +7,7 @@ use dot_core::{ComponentDefinition, ComponentTypeId, Node};
 
 use super::{ComponentContext, ComponentRenderError, ObjectComponent};
 
-type ObjectFactory = dyn Fn() -> Box<dyn ObjectComponent>;
+type ObjectFactory = dyn FnOnce() -> Box<dyn ObjectComponent>;
 
 type FunctionRenderer =
     dyn for<'a> Fn(&dyn Any, &mut ComponentContext<'a>) -> Result<View, ComponentRenderError>;
@@ -109,11 +109,21 @@ impl View {
     /// obtain the runtime-owned object value before calling its render method.
     #[must_use]
     pub fn object<C: ComponentDefinition + ObjectComponent + Default>() -> Self {
+        Self::object_with(C::default())
+    }
+
+    /// Declares an object component using an explicitly constructed value.
+    ///
+    /// The runtime takes ownership of the value when this declaration is
+    /// evaluated. This supports object components with constructor arguments
+    /// and avoids requiring every object component to implement Default.
+    #[must_use]
+    pub fn object_with<C: ComponentDefinition + ObjectComponent>(component: C) -> Self {
         Self::Object(ObjectInvocation {
             component_type: ComponentTypeId::of::<C>(),
             name: C::NAME,
             key: None,
-            factory: Box::new(|| Box::new(C::default())),
+            factory: Box::new(move || Box::new(component)),
         })
     }
 
@@ -190,7 +200,7 @@ impl View {
     }
 
     #[allow(dead_code)] // Used by the recursive evaluator introduced in this milestone.
-    pub(crate) fn create_object(&self) -> Option<Box<dyn ObjectComponent>> {
+    pub(crate) fn create_object(&mut self) -> Option<Box<dyn ObjectComponent>> {
         match self {
             Self::Object(invocation) => Some((invocation.factory)()),
             _ => None,
@@ -303,7 +313,7 @@ mod tests {
 
     #[test]
     fn object_views_expose_definition_identity_and_key() {
-        let view = View::object::<Panel>().with_key("panel");
+        let mut view = View::object::<Panel>().with_key("panel");
         assert!(view.component_type_id().is_some());
         assert_eq!(view.key(), Some("panel"));
         assert_eq!(view.object_name(), Some("Panel"));
