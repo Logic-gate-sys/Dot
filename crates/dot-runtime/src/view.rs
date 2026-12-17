@@ -1,0 +1,274 @@
+//! Runtime-owned declarative views and component invocation descriptors.
+
+use std::any::Any;
+use std::fmt;
+
+use dot_core::{ComponentDefinition, ComponentTypeId, Node};
+
+use super::{ComponentContext, ComponentRenderError};
+
+type FunctionRenderer =
+    dyn for<'a> Fn(&dyn Any, &mut ComponentContext<'a>) -> Result<View, ComponentRenderError>;
+
+/// A declarative view before component evaluation.
+///
+/// Unlike `dot_core::Node`, a `View` may contain executable component
+/// invocations and erased props. It is therefore owned by dot-runtime and is
+/// never passed directly to a host renderer.
+pub enum View {
+    /// A text value.
+    Text(String),
+    /// A host element with a kind and declarative children.
+    Element {
+        /// Host element kind.
+        kind: String,
+        /// Optional key scoped to this view's parent's children.
+        key: Option<String>,
+        /// Child views in display order.
+        children: Vec<View>,
+    },
+    /// A transparent grouping of sibling views.
+    Fragment(Vec<View>),
+    /// A function component invocation.
+    Function(FunctionInvocation),
+    /// An object component declaration. Its runtime-owned value is attached
+    /// when the evaluator matches and mounts this component occurrence.
+    Object(ObjectInvocation),
+}
+
+/// A function invocation keeps props and its renderer together until evaluation.
+pub struct FunctionInvocation {
+    component_type: ComponentTypeId,
+    name: &'static str,
+    key: Option<String>,
+    props: Box<dyn Any>,
+    render: Box<FunctionRenderer>,
+}
+
+/// An object component occurrence awaiting runtime-owned instance attachment.
+pub struct ObjectInvocation {
+    component_type: ComponentTypeId,
+    name: &'static str,
+    key: Option<String>,
+}
+
+impl View {
+    /// Creates a text view.
+    #[must_use]
+    pub fn text(value: impl Into<String>) -> Self {
+        Self::Text(value.into())
+    }
+
+    /// Creates a host element view.
+    #[must_use]
+    pub fn element(kind: impl Into<String>, children: impl IntoIterator<Item = View>) -> Self {
+        Self::Element {
+            kind: kind.into(),
+            key: None,
+            children: children.into_iter().collect(),
+        }
+    }
+
+    /// Creates a transparent group that can emit zero, one, or many siblings.
+    #[must_use]
+    pub fn fragment(children: impl IntoIterator<Item = View>) -> Self {
+        Self::Fragment(children.into_iter().collect())
+    }
+
+    /// Declares a function component invocation with typed props at the call site.
+    ///
+    /// The concrete props type is checked again when the evaluator invokes the
+    /// erased renderer. The function item's Rust type is the component definition
+    /// identity; props are supplied anew on each view construction.
+    pub fn function<P, F, E>(props: P, render: F) -> Self
+    where
+        P: 'static,
+        F: for<'a> Fn(&P, &mut ComponentContext<'a>) -> Result<View, E> + 'static,
+        E: fmt::Display + 'static,
+    {
+        Self::Function(FunctionInvocation {
+            component_type: ComponentTypeId::of::<F>(),
+            name: std::any::type_name::<F>(),
+            key: None,
+            props: Box::new(props),
+            render: Box::new(move |erased_props, context| {
+                let props = erased_props.downcast_ref::<P>().ok_or_else(|| {
+                    ComponentRenderError::new("function component props type mismatch")
+                })?;
+                render(props, context)
+                    .map_err(|error| ComponentRenderError::new(error.to_string()))
+            }),
+        })
+    }
+
+    /// Declares an object component occurrence by its concrete component type.
+    ///
+    /// The evaluator will match this declaration to a component instance and
+    /// obtain the runtime-owned object value before calling its render method.
+    #[must_use]
+    pub fn object<C: ComponentDefinition>() -> Self {
+        Self::Object(ObjectInvocation {
+            component_type: ComponentTypeId::of::<C>(),
+            name: C::NAME,
+            key: None,
+        })
+    }
+
+    /// Assigns a sibling key to an element or component occurrence.
+    #[must_use]
+    pub fn with_key(self, key: impl Into<String>) -> Self {
+        let key = Some(key.into());
+        match self {
+            Self::Element { kind, children, .. } => Self::Element { kind, key, children },
+            Self::Function(mut invocation) => {
+                invocation.key = key;
+                Self::Function(invocation)
+            }
+            Self::Object(mut invocation) => {
+                invocation.key = key;
+                Self::Object(invocation)
+            }
+            Self::Text(value) | Self::Fragment(_) => {
+                // Text and fragments are transparent/non-identity-bearing.
+                // Keep the API total without silently attaching a key to a
+                // node that cannot participate in keyed matching.
+                Self::Text(value)
+            }
+        }
+    }
+
+    /// Returns the stable sibling key, if this view can carry one.
+    #[must_use]
+    pub fn key(&self) -> Option<&str> {
+        match self {
+            Self::Element { key, .. } => key.as_deref(),
+            Self::Function(invocation) => invocation.key.as_deref(),
+            Self::Object(invocation) => invocation.key.as_deref(),
+            Self::Text(_) | Self::Fragment(_) => None,
+        }
+    }
+
+    /// Returns direct children for host elements and fragments.
+    ///
+    /// Component children are produced by evaluation and are not available
+    /// before their renderer is invoked.
+    #[must_use]
+    pub fn children(&self) -> &[View] {
+        match self {
+            Self::Element { children, .. } | Self::Fragment(children) => children,
+            Self::Text(_) | Self::Function(_) | Self::Object(_) => &[],
+        }
+    }
+
+    /// Returns the component definition identity for component declarations.
+    #[must_use]
+    pub fn component_type_id(&self) -> Option<ComponentTypeId> {
+        match self {
+            Self::Function(invocation) => Some(invocation.component_type),
+            Self::Object(invocation) => Some(invocation.component_type),
+            Self::Text(_) | Self::Element { .. } | Self::Fragment(_) => None,
+        }
+    }
+
+    pub(crate) fn invoke_function(
+        &self,
+        context: &mut ComponentContext<'_>,
+    ) -> Result<View, ComponentRenderError> {
+        let Self::Function(invocation) = self else {
+            return Err(ComponentRenderError::new(
+                "attempted to invoke a non-function view",
+            ));
+        };
+        (invocation.render)(invocation.props.as_ref(), context)
+    }
+
+    pub(crate) fn object_name(&self) -> Option<&'static str> {
+        match self {
+            Self::Object(invocation) => Some(invocation.name),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn function_name(&self) -> Option<&'static str> {
+        match self {
+            Self::Function(invocation) => Some(invocation.name),
+            _ => None,
+        }
+    }
+
+    /// Projects a host-only view subtree into the existing core node model.
+    ///
+    /// This helper intentionally rejects component invocations: only the
+    /// recursive evaluator may project them after successful evaluation.
+    pub fn into_host_node(self) -> Result<Node, ComponentRenderError> {
+        match self {
+            Self::Text(value) => Ok(Node::text(value)),
+            Self::Element { kind, key, children } => {
+                let children = children
+                    .into_iter()
+                    .map(Self::into_host_node)
+                    .collect::<Result<Vec<_>, _>>()?;
+                let node = Node::element(kind, children);
+                Ok(match key {
+                    Some(key) => node.with_key(key),
+                    None => node,
+                })
+            }
+            Self::Fragment(children) => {
+                let mut nodes = children
+                    .into_iter()
+                    .map(Self::into_host_node)
+                    .collect::<Result<Vec<_>, _>>()?;
+                if nodes.len() == 1 {
+                    Ok(nodes.remove(0))
+                } else {
+                    Ok(Node::element("Fragment", nodes))
+                }
+            }
+            Self::Function(_) | Self::Object(_) => Err(ComponentRenderError::new(
+                "component invocation must be evaluated before host projection",
+            )),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::View;
+    use dot_core::ComponentDefinition;
+
+    struct Panel;
+    impl ComponentDefinition for Panel {
+        const NAME: &'static str = "Panel";
+    }
+
+    fn title(_: &String, _: &mut super::super::ComponentContext<'_>) -> Result<View, &'static str> {
+        Ok(View::text("title"))
+    }
+
+    #[test]
+    fn function_views_keep_props_typed_at_the_call_site() {
+        let view = View::function(String::from("hello"), title);
+        assert!(view.component_type_id().is_some());
+        assert_eq!(view.function_name(), Some(std::any::type_name::<
+            fn(&String, &mut super::super::ComponentContext<'_>) -> Result<View, &'static str>
+        >()));
+    }
+
+    #[test]
+    fn object_views_expose_definition_identity_and_key() {
+        let view = View::object::<Panel>().with_key("panel");
+        assert!(view.component_type_id().is_some());
+        assert_eq!(view.key(), Some("panel"));
+        assert_eq!(view.object_name(), Some("Panel"));
+    }
+
+    #[test]
+    fn host_projection_rejects_uninvoked_components() {
+        let error = View::object::<Panel>().into_host_node().unwrap_err();
+        assert_eq!(
+            error.message(),
+            "component invocation must be evaluated before host projection"
+        );
+    }
+}
