@@ -19,7 +19,7 @@ pub use error::{ComponentRenderError, ObjectMountError, StateError};
 pub use identity::{ComponentInstance, ComponentInstanceId, StateSlotId};
 pub use lifecycle::{ComponentCommit, LifecycleEvent};
 pub use runtime::ComponentRuntime;
-pub use view::View;
+pub use view::{FunctionInvocation, ObjectInvocation, View};
 
 #[cfg(test)]
 mod tests {
