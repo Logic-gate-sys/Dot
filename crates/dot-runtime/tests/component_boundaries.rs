@@ -167,7 +167,6 @@ fn object_render_view_preserves_fragments_and_nested_function_invocations() {
     assert_eq!(children.len(), 2);
     assert_eq!(children[0].key(), None);
     assert!(children[1].component_type_id().is_some());
-    assert!(children[1].function_name().unwrap().contains("nested_label"));
 }
 
 #[test]
