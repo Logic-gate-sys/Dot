@@ -3,7 +3,7 @@
 use super::{
     ComponentCommit, ComponentContext, ComponentInstance, ComponentInstanceId,
     ComponentRenderError, LifecycleEvent, ObjectComponent, ObjectMountError, StateError,
-    StateSlotId, StateStore,
+    StateSlotId, StateStore, View,
 };
 use dot_core::{
     ComponentDefinition, ComponentTypeId, MatchedNodeKind, Node, NodePath, ReconcileError,
@@ -206,10 +206,15 @@ impl ComponentRuntime {
     }
 
     /// Invokes a mounted object component and commits its state-slot writes on success.
-    pub fn render_object(
+    /// Invokes a mounted object component and returns its declarative view.
+    ///
+    /// State writes are committed only after the component returns successfully.
+    /// The returned view may contain nested component invocations; evaluating
+    /// those invocations is the responsibility of the recursive view evaluator.
+    pub fn render_object_view(
         &mut self,
         instance_id: ComponentInstanceId,
-    ) -> Result<Node, ComponentRenderError> {
+    ) -> Result<View, ComponentRenderError> {
         let Some(component) = self.objects.get(&instance_id) else {
             return Err(ComponentRenderError::new(
                 "no object component is mounted for this instance",
@@ -221,6 +226,22 @@ impl ComponentRuntime {
         drop(context);
         self.state.extend(staged);
         Ok(rendered)
+    }
+
+    /// Invokes an object component and projects a single host node for the
+    /// legacy node-oriented API. Use render_object_view when output may be a
+    /// fragment, multiple nodes, or nested component invocations.
+    pub fn render_object(
+        &mut self,
+        instance_id: ComponentInstanceId,
+    ) -> Result<Node, ComponentRenderError> {
+        let nodes = self.render_object_view(instance_id)?.into_host_nodes()?;
+        if nodes.len() != 1 {
+            return Err(ComponentRenderError::new(
+                "render_object requires exactly one host node; use render_object_view for zero or multiple nodes",
+            ));
+        }
+        Ok(nodes.into_iter().next().expect("length checked above"))
     }
 
     /// Invokes a function component with the current props and a runtime state context.
