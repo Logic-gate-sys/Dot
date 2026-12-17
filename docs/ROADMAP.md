@@ -36,7 +36,9 @@ Milestones are complete only when acceptance criteria are demonstrated in code a
 - [x] Prototype function-component invocation with per-render props and a component state context.
 - [x] Prototype runtime-owned object components with typed prop updates.
 - [x] Define render-error behavior: failed renders discard staged state writes.
-- [ ] Implement transactional recursive nested-component evaluation ([ADR 0004](decisions/0004-recursive-component-evaluation.md)).\n- [ ] Define state-driven rerender scheduling after recursive evaluation is stable.
+- [x] Add the initial runtime-owned `View` description for host nodes, fragments, and typed function/object component declarations.
+- [ ] Implement transactional recursive nested-component evaluation ([ADR 0004](decisions/0004-recursive-component-evaluation.md)).
+- [ ] Define state-driven rerender scheduling after recursive evaluation is stable.
 - [ ] Prototype a declarative view macro after the component contract is validated.
 
 ### Styling and tooling
