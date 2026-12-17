@@ -273,11 +273,13 @@ mod tests {
         }
     }
 
+    struct TitleProps(String);
+
     fn title(
-        props: &str,
+        props: &TitleProps,
         _: &mut super::super::ComponentContext<'_>,
     ) -> Result<View, &'static str> {
-        Ok(View::text(props.to_owned()))
+        Ok(View::text(props.0.clone()))
     }
 
     #[test]
@@ -289,7 +291,7 @@ mod tests {
 
     #[test]
     fn function_invocation_receives_the_typed_props_value() {
-        let view = View::function("hello from props".to_owned(), title);
+        let view = View::function(TitleProps(String::from("hello from props")), title);
         let state = super::super::StateStore::default();
         let mut context =
             super::super::ComponentContext::new(super::super::ComponentInstanceId(1), &state);
