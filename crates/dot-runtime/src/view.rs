@@ -95,8 +95,7 @@ impl View {
                 let props = erased_props.downcast_ref::<P>().ok_or_else(|| {
                     ComponentRenderError::new("function component props type mismatch")
                 })?;
-                render(props, context)
-                    .map_err(|error| ComponentRenderError::new(error.to_string()))
+                render(props, context).map_err(|error| ComponentRenderError::new(error.to_string()))
             }),
         })
     }
@@ -119,7 +118,11 @@ impl View {
     pub fn with_key(self, key: impl Into<String>) -> Self {
         let key = Some(key.into());
         match self {
-            Self::Element { kind, children, .. } => Self::Element { kind, key, children },
+            Self::Element { kind, children, .. } => Self::Element {
+                kind,
+                key,
+                children,
+            },
             Self::Function(mut invocation) => {
                 invocation.key = key;
                 Self::Function(invocation)
@@ -206,7 +209,11 @@ impl View {
     pub fn into_host_nodes(self) -> Result<Vec<Node>, ComponentRenderError> {
         match self {
             Self::Text(value) => Ok(vec![Node::text(value)]),
-            Self::Element { kind, key, children } => {
+            Self::Element {
+                kind,
+                key,
+                children,
+            } => {
                 let mut host_children = Vec::new();
                 for child in children {
                     host_children.extend(child.into_host_nodes()?);
@@ -241,7 +248,10 @@ mod tests {
         const NAME: &'static str = "Panel";
     }
 
-    fn title(props: &String, _: &mut super::super::ComponentContext<'_>) -> Result<View, &'static str> {
+    fn title(
+        props: &String,
+        _: &mut super::super::ComponentContext<'_>,
+    ) -> Result<View, &'static str> {
         Ok(View::text(props.clone()))
     }
 
@@ -256,10 +266,8 @@ mod tests {
     fn function_invocation_receives_the_typed_props_value() {
         let view = View::function(String::from("hello from props"), title);
         let state = super::super::StateStore::default();
-        let mut context = super::super::ComponentContext::new(
-            super::super::ComponentInstanceId(1),
-            &state,
-        );
+        let mut context =
+            super::super::ComponentContext::new(super::super::ComponentInstanceId(1), &state);
 
         let output = view.invoke_function(&mut context).unwrap();
         let nodes = output.into_host_nodes().unwrap();
