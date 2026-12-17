@@ -54,10 +54,7 @@ impl ComponentSiblingMatch {
 /// Both collections must have passed `View::validate_sibling_keys` before
 /// matching. This function never invokes component code.
 #[must_use]
-pub fn match_component_siblings(
-    previous: &[View],
-    next: &[View],
-) -> Vec<ComponentSiblingMatch> {
+pub fn match_component_siblings(previous: &[View], next: &[View]) -> Vec<ComponentSiblingMatch> {
     fn flatten<'a>(views: &'a [View], output: &mut Vec<&'a View>) {
         for view in views {
             match view {
@@ -173,8 +170,14 @@ mod tests {
         let matches = match_component_siblings(&previous, &next);
 
         assert_eq!(matches.len(), 2);
-        assert_eq!((matches[0].previous_index(), matches[0].next_index()), (1, 0));
-        assert_eq!((matches[1].previous_index(), matches[1].next_index()), (0, 1));
+        assert_eq!(
+            (matches[0].previous_index(), matches[0].next_index()),
+            (1, 0)
+        );
+        assert_eq!(
+            (matches[1].previous_index(), matches[1].next_index()),
+            (0, 1)
+        );
         assert_eq!(matches[0].component_type(), ComponentTypeId::of::<Beta>());
         assert_eq!(matches[1].component_type(), ComponentTypeId::of::<Alpha>());
     }
@@ -238,6 +241,9 @@ mod tests {
         let matches = match_component_siblings(&previous, &next);
 
         assert_eq!(matches.len(), 1);
-        assert_eq!((matches[0].previous_index(), matches[0].next_index()), (1, 0));
+        assert_eq!(
+            (matches[0].previous_index(), matches[0].next_index()),
+            (1, 0)
+        );
     }
 }
