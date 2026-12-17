@@ -285,6 +285,27 @@ mod tests {
 
     struct TitleProps(String);
 
+    struct ConstructedPanel {
+        title: String,
+    }
+
+    impl ComponentDefinition for ConstructedPanel {
+        const NAME: &'static str = "ConstructedPanel";
+    }
+
+    impl ObjectComponent for ConstructedPanel {
+        fn render(
+            &self,
+            _: &mut super::super::ComponentContext<'_>,
+        ) -> Result<dot_core::Node, super::super::ComponentRenderError> {
+            Ok(dot_core::Node::text(self.title.clone()))
+        }
+
+        fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+            self
+        }
+    }
+
     fn title(
         props: &TitleProps,
         _: &mut super::super::ComponentContext<'_>,
@@ -318,6 +339,17 @@ mod tests {
         assert_eq!(view.key(), Some("panel"));
         assert_eq!(view.object_name(), Some("Panel"));
         assert!(view.create_object().is_some());
+    }
+
+    #[test]
+    fn object_with_accepts_constructor_values_without_default() {
+        let mut view = View::object_with(ConstructedPanel {
+            title: String::from("configured"),
+        });
+
+        assert_eq!(view.object_name(), Some("ConstructedPanel"));
+        assert!(view.create_object().is_some());
+        assert!(view.create_object().is_none());
     }
 
     #[test]
