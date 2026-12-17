@@ -172,6 +172,24 @@ fn object_render_view_preserves_fragments_and_nested_function_invocations() {
 }
 
 #[test]
+fn declarative_function_view_invokes_typed_props_and_returns_a_view() {
+    let mut runtime = ComponentRuntime::new();
+    runtime
+        .commit(Node::function_component(nested_label, []))
+        .unwrap();
+    let instance_id = runtime.instances().next().unwrap().id();
+    let invocation = View::function(String::from("DOT"), nested_label);
+
+    let output = runtime
+        .render_function_view(instance_id, &invocation)
+        .unwrap();
+    let nodes = output.into_host_nodes().unwrap();
+
+    assert_eq!(nodes.len(), 1);
+    assert_eq!(nodes[0].text_content(), "nested:DOT");
+}
+
+#[test]
 fn instance_path_lookup_tracks_keyed_component_moves() {
     let mut runtime = ComponentRuntime::new();
     let first = Node::component::<ObjectCard>([]).with_key("first");
