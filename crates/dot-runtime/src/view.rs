@@ -37,7 +37,7 @@ pub enum View {
 }
 
 /// A function invocation keeps props and its renderer together until evaluation.
-pub pub struct FunctionInvocation {
+pub struct FunctionInvocation {
     component_type: ComponentTypeId,
     name: &'static str,
     key: Option<String>,
