@@ -10,6 +10,7 @@ mod error;
 mod identity;
 mod lifecycle;
 mod runtime;
+mod view;
 
 pub use component::ObjectComponent;
 pub use context::ComponentContext;
@@ -18,6 +19,7 @@ pub use error::{ComponentRenderError, ObjectMountError, StateError};
 pub use identity::{ComponentInstance, ComponentInstanceId, StateSlotId};
 pub use lifecycle::{ComponentCommit, LifecycleEvent};
 pub use runtime::ComponentRuntime;
+pub use view::View;
 
 #[cfg(test)]
 mod tests {
