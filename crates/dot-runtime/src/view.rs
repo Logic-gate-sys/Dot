@@ -108,7 +108,7 @@ impl View {
     /// The evaluator will match this declaration to a component instance and
     /// obtain the runtime-owned object value before calling its render method.
     #[must_use]
-    pub fn object<C: ComponentDefinition>() -> Self {
+    pub fn object<C: ComponentDefinition + ObjectComponent + Default>() -> Self {
         Self::Object(ObjectInvocation {
             component_type: ComponentTypeId::of::<C>(),
             name: C::NAME,
@@ -251,7 +251,7 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use super::View;
+    use super::{ObjectComponent, View};
     use dot_core::ComponentDefinition;
 
     #[derive(Default)]
