@@ -48,7 +48,7 @@ The headless runtime is split by responsibility:
 - `error`: state, render, and object-mount diagnostics.
 - `lifecycle`: commit results and deterministic lifecycle events.
 - `runtime`: snapshot commits, instance retention, function/object invocation, and state ownership.
-- `view`: runtime-owned declarative view descriptors, typed-at-call-site function props, object declarations, and host-only projection.
+- `view`: runtime-owned declarative view descriptors, typed-at-call-site function props, one-shot object factories (`View::object` / `View::object_with`), fragment flattening, and host-only projection. Component invocations are intentionally rejected by the host-only projection helper until the recursive evaluator is implemented.
 - `lib`: the public re-export facade and focused crate-level tests.
 
 Keep the module dependency direction inward: runtime orchestration may use identity, context, component, lifecycle, and error contracts; those contracts must not depend back on the runtime implementation. The crate root should remain a facade rather than becoming the next implementation catch-all.
