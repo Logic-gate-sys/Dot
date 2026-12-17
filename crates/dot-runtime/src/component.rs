@@ -1,7 +1,6 @@
 //! Object-oriented component contract.
 
-use super::{ComponentContext, ComponentRenderError};
-use super::View;
+use super::{ComponentContext, ComponentRenderError, View};
 use std::any::Any;
 
 /// A component implementation whose value is owned by the runtime.
