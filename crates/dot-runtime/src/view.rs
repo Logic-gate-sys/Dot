@@ -333,8 +333,8 @@ mod tests {
         fn render(
             &self,
             _: &mut super::super::ComponentContext<'_>,
-        ) -> Result<dot_core::Node, super::super::ComponentRenderError> {
-            Ok(dot_core::Node::text("panel"))
+        ) -> Result<View, super::super::ComponentRenderError> {
+            Ok(View::text("panel"))
         }
 
         fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
@@ -357,7 +357,7 @@ mod tests {
             &self,
             _: &mut super::super::ComponentContext<'_>,
         ) -> Result<dot_core::Node, super::super::ComponentRenderError> {
-            Ok(dot_core::Node::text(self.title.clone()))
+            Ok(View::text(self.title.clone()))
         }
 
         fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
