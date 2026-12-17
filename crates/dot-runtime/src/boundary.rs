@@ -12,9 +12,8 @@ impl ComponentRuntime {
     /// The function item must be Copy so its definition identity can be attached
     /// after invocation.
     ///
-    /// This is a composition primitive, not yet a recursive evaluator. Nested
-    /// component boundaries in the returned node are retained as-is; callers
-    /// still control when child components are invoked.
+    /// This compatibility helper projects host-only output. Use
+    /// render_object_view to retain declarative nested component invocations.
     pub fn render_function_boundary<P, F, E>(
         &mut self,
         instance_id: super::ComponentInstanceId,
@@ -42,7 +41,7 @@ impl ComponentRuntime {
     where
         C: ObjectComponent + ComponentDefinition,
     {
-        let output = self.render_object(instance_id)?;
-        Ok(Node::component::<C>([output]))
+        let output = self.render_object_view(instance_id)?.into_host_nodes()?;
+        Ok(Node::component::<C>(output))
     }
 }
