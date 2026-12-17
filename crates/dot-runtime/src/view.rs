@@ -197,7 +197,7 @@ impl View {
         }
     }
 
-    pub(crate) fn object_name(&self) -> Option<&'static str> {
+    pub fn object_name(&self) -> Option<&'static str> {
         match self {
             Self::Object(invocation) => Some(invocation.name),
             _ => None,
@@ -284,7 +284,7 @@ mod tests {
 
     #[test]
     fn function_views_keep_props_typed_at_the_call_site() {
-        let view = View::function(String::from("hello"), title);
+        let view = View::function(TitleProps(String::from("hello")), title);
         assert!(view.component_type_id().is_some());
         assert!(view.function_name().unwrap().contains("title"));
     }
