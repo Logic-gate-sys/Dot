@@ -52,7 +52,7 @@ pub struct ObjectInvocation {
     component_type: ComponentTypeId,
     name: &'static str,
     key: Option<String>,
-    factory: Box<ObjectFactory>,
+    factory: Option<Box<ObjectFactory>>,
 }
 
 impl View {
@@ -123,7 +123,7 @@ impl View {
             component_type: ComponentTypeId::of::<C>(),
             name: C::NAME,
             key: None,
-            factory: Box::new(move || Box::new(component)),
+            factory: Some(Box::new(move || Box::new(component))),
         })
     }
 
@@ -202,7 +202,7 @@ impl View {
     #[allow(dead_code)] // Used by the recursive evaluator introduced in this milestone.
     pub(crate) fn create_object(&mut self) -> Option<Box<dyn ObjectComponent>> {
         match self {
-            Self::Object(invocation) => Some((invocation.factory)()),
+            Self::Object(invocation) => invocation.factory.take().map(|factory| factory()),
             _ => None,
         }
     }
