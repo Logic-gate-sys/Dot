@@ -1,7 +1,7 @@
 //! Integration tests for preserving component boundaries around rendered output.
 
 use dot_core::{ComponentDefinition, Node};
-use dot_runtime::{ComponentContext, ComponentRuntime, ObjectComponent};
+use dot_runtime::{ComponentContext, ComponentRuntime, ObjectComponent, View};
 use std::any::Any;
 
 struct CardProps(String);
@@ -25,10 +25,10 @@ impl ObjectComponent for ObjectCard {
     fn render(
         &self,
         _context: &mut ComponentContext<'_>,
-    ) -> Result<Node, dot_runtime::ComponentRenderError> {
-        Ok(Node::element(
+    ) -> Result<View, dot_runtime::ComponentRenderError> {
+        Ok(View::element(
             "Card",
-            [Node::text(self.title.clone()), Node::text("!")],
+            [View::text(self.title.clone()), View::text("!")],
         ))
     }
 
