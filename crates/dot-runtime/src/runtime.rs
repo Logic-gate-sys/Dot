@@ -281,6 +281,36 @@ impl ComponentRuntime {
         Ok(rendered)
     }
 
+    /// Invokes a declarative function view for an existing component instance.
+    ///
+    /// The invocation's stored props and renderer are type-checked against the
+    /// mounted instance definition. State writes are committed only after the
+    /// renderer succeeds. The returned view may contain further component
+    /// declarations; recursive evaluation is a separate runtime operation.
+    pub fn render_function_view(
+        &mut self,
+        instance_id: ComponentInstanceId,
+        invocation: &View,
+    ) -> Result<View, ComponentRenderError> {
+        let Some(instance) = self.instances.get(&instance_id) else {
+            return Err(ComponentRenderError::new(
+                "cannot render a function component that is not mounted",
+            ));
+        };
+        if invocation.component_type_id() != Some(instance.component_type) {
+            return Err(ComponentRenderError::new(
+                "function view definition does not match the mounted component instance",
+            ));
+        }
+
+        let mut context = ComponentContext::new(instance_id, &self.state);
+        let rendered = invocation.invoke_function(&mut context)?;
+        let staged = std::mem::take(&mut context.staged);
+        drop(context);
+        self.state.extend(staged);
+        Ok(rendered)
+    }
+
     /// Reads a cloned value from a component's state slot.
     pub fn state<T: Clone + 'static>(
         &self,
