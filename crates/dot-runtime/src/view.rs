@@ -128,11 +128,10 @@ impl View {
                 invocation.key = key;
                 Self::Object(invocation)
             }
-            Self::Text(value) | Self::Fragment(_) => {
+            view @ (Self::Text(_) | Self::Fragment(_)) => {
                 // Text and fragments are transparent/non-identity-bearing.
-                // Keep the API total without silently attaching a key to a
-                // node that cannot participate in keyed matching.
-                Self::Text(value)
+                // Keep the API total without attaching a key to either.
+                view
             }
         }
     }
