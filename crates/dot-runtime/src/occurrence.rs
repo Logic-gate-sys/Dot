@@ -123,6 +123,7 @@ mod tests {
 
     use super::match_component_siblings;
 
+    #[derive(Default)]
     struct Alpha;
     impl ComponentDefinition for Alpha {
         const NAME: &'static str = "Alpha";
@@ -139,6 +140,7 @@ mod tests {
         }
     }
 
+    #[derive(Default)]
     struct Beta;
     impl ComponentDefinition for Beta {
         const NAME: &'static str = "Beta";
