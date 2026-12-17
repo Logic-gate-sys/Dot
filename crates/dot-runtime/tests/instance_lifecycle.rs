@@ -125,12 +125,12 @@ impl dot_runtime::ObjectComponent for StatefulObject {
     fn render(
         &self,
         context: &mut dot_runtime::ComponentContext<'_>,
-    ) -> Result<Node, dot_runtime::ComponentRenderError> {
+    ) -> Result<dot_runtime::View, dot_runtime::ComponentRenderError> {
         let count = context
             .state_or_insert_with(StateSlotId::new(2), || 0_u32)
             .map_err(|error| dot_runtime::ComponentRenderError::new(error.to_string()))?;
         context.set_state(StateSlotId::new(2), count + 1);
-        Ok(Node::text(format!("{}:{count}", self.label)))
+        Ok(dot_runtime::View::text(format!("{}:{count}", self.label)))
     }
 
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
