@@ -9,6 +9,7 @@ mod context;
 mod error;
 mod identity;
 mod lifecycle;
+mod occurrence;
 mod runtime;
 mod view;
 
@@ -18,6 +19,7 @@ pub(crate) use context::StateStore;
 pub use error::{ComponentRenderError, ObjectMountError, StateError};
 pub use identity::{ComponentInstance, ComponentInstanceId, StateSlotId};
 pub use lifecycle::{ComponentCommit, LifecycleEvent};
+pub use occurrence::{ComponentSiblingMatch, match_component_siblings};
 pub use runtime::ComponentRuntime;
 pub use view::{FunctionInvocation, ObjectInvocation, View};
 
