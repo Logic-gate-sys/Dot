@@ -169,6 +169,7 @@ impl View {
         }
     }
 
+    #[allow(dead_code)] // Used by the recursive evaluator introduced in this milestone.
     pub(crate) fn invoke_function(
         &self,
         context: &mut ComponentContext<'_>,
@@ -181,6 +182,7 @@ impl View {
         (invocation.render)(invocation.props.as_ref(), context)
     }
 
+    #[allow(dead_code)] // Used by the recursive evaluator introduced in this milestone.
     pub(crate) fn object_name(&self) -> Option<&'static str> {
         match self {
             Self::Object(invocation) => Some(invocation.name),
@@ -188,6 +190,7 @@ impl View {
         }
     }
 
+    #[allow(dead_code)] // Used by the recursive evaluator introduced in this milestone.
     pub(crate) fn function_name(&self) -> Option<&'static str> {
         match self {
             Self::Function(invocation) => Some(invocation.name),
@@ -259,7 +262,7 @@ mod tests {
 
     #[test]
     fn host_projection_rejects_uninvoked_components() {
-        let error = View::object::<Panel>().into_host_nodes().unwrap_err();
+        let error = View::object::<Panel>().into_host_nodes().err().unwrap();
         assert_eq!(
             error.message(),
             "component invocation must be evaluated before host projection"
