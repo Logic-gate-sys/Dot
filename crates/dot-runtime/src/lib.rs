@@ -264,12 +264,12 @@ mod tests {
         fn render(
             &self,
             context: &mut super::ComponentContext<'_>,
-        ) -> Result<Node, super::ComponentRenderError> {
+        ) -> Result<super::View, super::ComponentRenderError> {
             let renders = context
                 .state_or_insert_with(StateSlotId::new(0), || 0_u32)
                 .map_err(|error| super::ComponentRenderError::new(error.to_string()))?;
             context.set_state(StateSlotId::new(0), renders + 1);
-            Ok(Node::text(self.title.clone()))
+            Ok(super::View::text(self.title.clone()))
         }
 
         fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
