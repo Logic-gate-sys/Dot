@@ -241,8 +241,8 @@ mod tests {
         const NAME: &'static str = "Panel";
     }
 
-    fn title(_: &String, _: &mut super::super::ComponentContext<'_>) -> Result<View, &'static str> {
-        Ok(View::text("title"))
+    fn title(props: &String, _: &mut super::super::ComponentContext<'_>) -> Result<View, &'static str> {
+        Ok(View::text(props.clone()))
     }
 
     #[test]
@@ -250,6 +250,20 @@ mod tests {
         let view = View::function(String::from("hello"), title);
         assert!(view.component_type_id().is_some());
         assert!(view.function_name().unwrap().contains("title"));
+    }
+
+    #[test]
+    fn function_invocation_receives_the_typed_props_value() {
+        let view = View::function(String::from("hello from props"), title);
+        let state = super::super::StateStore::default();
+        let mut context = super::super::ComponentContext::new(
+            super::super::ComponentInstanceId(1),
+            &state,
+        );
+
+        let output = view.invoke_function(&mut context).unwrap();
+        let nodes = output.into_host_nodes().unwrap();
+        assert_eq!(nodes[0].text_content(), "hello from props");
     }
 
     #[test]
