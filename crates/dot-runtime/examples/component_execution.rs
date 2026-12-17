@@ -2,7 +2,7 @@
 
 use dot_core::{ComponentDefinition, Node};
 use dot_runtime::{
-    ComponentContext, ComponentRenderError, ComponentRuntime, ObjectComponent, StateSlotId,
+    ComponentContext, ComponentRenderError, ComponentRuntime, ObjectComponent, StateSlotId, View,
 };
 
 fn greeting(props: &String, context: &mut ComponentContext<'_>) -> Result<Node, String> {
@@ -22,12 +22,12 @@ impl ComponentDefinition for StatusPanel {
 }
 
 impl ObjectComponent for StatusPanel {
-    fn render(&self, context: &mut ComponentContext<'_>) -> Result<Node, ComponentRenderError> {
+    fn render(&self, context: &mut ComponentContext<'_>) -> Result<View, ComponentRenderError> {
         let renders = context
             .state_or_insert_with(StateSlotId::new(0), || 0_u32)
             .map_err(|error| ComponentRenderError::new(error.to_string()))?;
         context.set_state(StateSlotId::new(0), renders + 1);
-        Ok(Node::text(format!(
+        Ok(View::text(format!(
             "Status: {} (render {renders})",
             self.status
         )))
