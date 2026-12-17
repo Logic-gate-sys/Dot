@@ -207,6 +207,8 @@ impl View {
         }
     }
 
+    /// Returns the diagnostic name of an object component declaration.
+    #[must_use]
     pub fn object_name(&self) -> Option<&'static str> {
         match self {
             Self::Object(invocation) => Some(invocation.name),
