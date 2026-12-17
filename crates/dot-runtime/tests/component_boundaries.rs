@@ -157,7 +157,9 @@ impl ObjectComponent for DeclarativePanel {
 #[test]
 fn object_render_view_preserves_fragments_and_nested_function_invocations() {
     let mut runtime = ComponentRuntime::new();
-    runtime.commit(Node::component::<DeclarativePanel>([])).unwrap();
+    runtime
+        .commit(Node::component::<DeclarativePanel>([]))
+        .unwrap();
     let instance_id = runtime.instances().next().unwrap().id();
     runtime.mount_object(instance_id, DeclarativePanel).unwrap();
 
